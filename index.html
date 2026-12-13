@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Year in sound</title>
-<meta name="claude:search" content="A year-round, Wrapped-style dashboard of Spotify listening stats. Drop in a Spotify streaming history export to see hours listened, top artists, tracks and genres for the whole year and for each month, plus a weekday by hour listening clock. Rich green poster look with a flowing stream chart of genres across the months, a week by week breakdown, share links to battle friends on taste match, and hover popups listing the songs behind each month, week, artist and genre. Opens with sample listening data.">
+<meta name="claude:search" content="A year-round, Wrapped-style dashboard of Spotify listening stats. Drop in a Spotify streaming history export to see hours listened, top artists, tracks and genres for the whole year and for each month, plus a weekday by hour listening clock. Rich green poster look (red for YouTube Music, pink for Apple Music) with a flowing stream chart of genres across the months, a week by week breakdown, share links to battle friends on taste match, and hover popups listing the songs behind each month, week, artist and genre. Opens with sample listening data.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b4d36">
 <link rel="icon" href="icon-192.png">
@@ -12,7 +12,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,800;100,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#061c15);--ink:light-dark(#0e1f19,#eef7f2);--soft:light-dark(#4f6159,#9fc2b4);--line:light-dark(#e1ebe6,#1b4436);--panel:light-dark(#eef5f1,#0c3024);--co:#0b4d36;--co2:light-dark(#127552,#5fd39f);--lime:#d4ff3f;--blush:#ffb3c4}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#061c15);--ink:light-dark(#0e1f19,#eef7f2);--soft:light-dark(#4f6159,#9fc2b4);--line:light-dark(#e1ebe6,#1b4436);--panel:light-dark(#eef5f1,#0c3024);--co:#0b4d36;--t1:#d3eadf;--t2:#a9d4c2;--deep:#062419;--edge:#1d6a4d;--over:#0f6043;--edge2:#154a37;--btn:#0f5c40;--edge3:#2b7a5b;--sfill:#0b2a1f;--co2:light-dark(#127552,#5fd39f);--lime:#d4ff3f;--blush:#ffb3c4}
+:root[data-src=ytm]{--co:#b0001a;--co2:light-dark(#c4001d,#ff6b7d);--bg:light-dark(#ffffff,#160406);--panel:light-dark(#fbf0f1,#2a0a0e);--line:light-dark(#f1dfe1,#4a1219);--soft:light-dark(#6b4f53,#d9a3aa);--ink:light-dark(#1f0e10,#fbeff0);--t1:#ffdfe3;--t2:#ffb3bc;--deep:#3d0009;--edge:#d93a52;--over:#94001a;--edge2:#6b0a17;--btn:#94001a;--edge3:#d93a52;--sfill:#2a0006}
+:root[data-src=apple]{--co:#c0174a;--co2:light-dark(#c0174a,#ff7aa0);--bg:light-dark(#ffffff,#18060d);--panel:light-dark(#fcf0f4,#2b0c18);--line:light-dark(#f2dfe6,#4d1a2c);--soft:light-dark(#6d5059,#dba4b6);--ink:light-dark(#200d14,#fcf0f4);--t1:#ffe0ea;--t2:#ffb3c9;--deep:#3a0716;--edge:#e5577f;--over:#a3123f;--edge2:#6e1430;--btn:#a3123f;--edge3:#e5577f;--sfill:#2c0511}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -22,7 +24,11 @@ h2{font-size:clamp(26px,3.6vw,40px)}
 h3{font-size:19px;margin-bottom:12px}
 .band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1240px;margin:0 auto}
-.hero{background:var(--co);color:#fff;padding-bottom:0}
+.hero{background:var(--co);color:#fff;padding-bottom:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
+.hero>.wrap{flex:1;display:flex;flex-direction:column;width:100%}
+.foot{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding-bottom:16px}
+.cue{color:#fff;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.cue::after{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-3px)}
 nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:clamp(20px,3vw,40px)}
 .brand{font:800 18px/1 Archivo,sans-serif;font-stretch:112%;display:flex;gap:10px;align-items:center}
 .brand i{width:22px;height:22px;border-radius:50%;background:var(--lime);display:inline-block}
@@ -32,16 +38,16 @@ select option{color:#111}
 .btn.fill{background:var(--lime);color:#111;border-color:var(--lime)}
 :focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 .top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
-.lede{font-size:18px;margin:14px 0 0;max-width:46ch;color:#d3eadf}
+.lede{font-size:18px;margin:14px 0 0;max-width:46ch;color:var(--t1)}
 .figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px}
 .fig b{display:block;font:800 clamp(24px,3.2vw,40px)/1.05 Archivo,sans-serif;font-stretch:112%;overflow-wrap:anywhere}
-.fig span{font-size:14px;color:#d3eadf}
+.fig span{font-size:14px;color:var(--t1)}
 .fig.acc b{color:var(--lime)}
-#stream{display:block;width:100%;height:clamp(220px,36vh,380px);margin-top:clamp(20px,3vw,40px)}
-#stream text{font:700 13px Inter,sans-serif;fill:#0b2a1f}
-#stream .ax{fill:#a9d4c2;font-weight:500}
+#stream{display:block;width:100%;flex:1 1 auto;min-height:220px;height:clamp(220px,36vh,380px);margin-top:clamp(20px,3vw,40px)}
+#stream text{font:700 13px Inter,sans-serif;fill:var(--sfill)}
+#stream .ax{fill:var(--t2);font-weight:500}
 .note{font-size:13px;color:var(--soft);margin:10px 0 0}
-.hero .note{color:#a9d4c2;padding-bottom:16px}
+.hero .note{color:var(--t2);margin:0}
 .months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin-top:20px}
 .months button{border:0;border-radius:14px;padding:10px 4px 8px;min-height:96px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;background:var(--panel);color:var(--ink);font-size:13px}
 .months button i{display:block;width:60%;border-radius:6px 6px 2px 2px;background:var(--co2);min-height:3px}
@@ -82,20 +88,20 @@ ol{list-style:none;margin:0;padding:0}
 .load{background:var(--co);color:#fff}
 .load .two{align-items:start}
 .steps{margin:16px 0 0;padding:0;list-style:none;counter-reset:s}
-.steps li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid #1d6a4d}
+.steps li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--edge)}
 .steps li::before{content:counter(s);width:32px;height:32px;border-radius:50%;background:var(--lime);color:#111;font-weight:700;display:grid;place-items:center}
 .load a{color:var(--lime)}
-#drop{border:2px dashed #a9d4c2;border-radius:22px;padding:28px;text-align:center;display:grid;gap:14px;justify-items:center}
-#drop.over{background:#0f6043;border-color:var(--lime)}
-#drop p{margin:0;color:#d3eadf}
+#drop{border:2px dashed var(--t2);border-radius:22px;padding:28px;text-align:center;display:grid;gap:14px;justify-items:center}
+#drop.over{background:var(--over);border-color:var(--lime)}
+#drop p{margin:0;color:var(--t1)}
 #status{min-height:1.5em;font-weight:600;color:var(--lime)}
-#tip{position:fixed;z-index:9;pointer-events:none;width:min(300px,calc(100vw - 24px));background:#062419;color:#fff;border:1px solid #1d6a4d;border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 12px 32px rgba(0,0,0,.35);display:none}
+#tip{position:fixed;z-index:9;pointer-events:none;width:min(300px,calc(100vw - 24px));background:var(--deep);color:#fff;border:1px solid var(--edge);border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 12px 32px rgba(0,0,0,.35);display:none}
 #tip b{font:800 16px/1.2 Archivo,sans-serif;font-stretch:108%;display:block}
-#tip .s{color:#a9d4c2;font-size:13px;margin:2px 0 8px;display:block}
-#tip li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:4px 0;border-top:1px solid #154a37}
+#tip .s{color:var(--t2);font-size:13px;margin:2px 0 8px;display:block}
+#tip li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:4px 0;border-top:1px solid var(--edge2)}
 #tip li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#tip li small{color:#a9d4c2}
-#tip li em{font-style:normal;color:#a9d4c2}
+#tip li small{color:var(--t2)}
+#tip li em{font-style:normal;color:var(--t2)}
 [data-f]{cursor:help}
 #stream path[data-f]:hover{opacity:.85}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px}
@@ -116,10 +122,10 @@ ol{list-style:none;margin:0;padding:0}
 .pic img.r{border-radius:50%}
 .pic strong{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pic span{color:var(--soft);font-size:14px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.setup{margin-top:clamp(28px,4vw,48px);padding-top:28px;border-top:1px solid #1d6a4d}
-.setup code{background:#062419;padding:2px 8px;border-radius:6px;overflow-wrap:anywhere}
+.setup{margin-top:clamp(28px,4vw,48px);padding-top:28px;border-top:1px solid var(--edge)}
+.setup code{background:var(--deep);padding:2px 8px;border-radius:6px;overflow-wrap:anywhere}
 .setup form{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
-#cid{font:16px Inter,sans-serif;min-height:44px;border-radius:999px;border:2px solid #a9d4c2;background:#062419;color:#fff;padding:0 16px;flex:1 1 260px}
+#cid{font:16px Inter,sans-serif;min-height:44px;border-radius:999px;border:2px solid var(--t2);background:var(--deep);color:#fff;padding:0 16px;flex:1 1 260px}
 #cstatus{font-weight:600;color:var(--lime);min-height:1.5em}
 #sform{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
 #sname{font:16px Inter,sans-serif;min-height:44px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 16px;flex:0 1 260px}
@@ -147,11 +153,11 @@ ol{list-style:none;margin:0;padding:0}
 .duel .win em{color:var(--ink);font-weight:800}
 .vs .grid3{margin-top:28px}
 .quiz{background:var(--co);color:#fff;border-radius:24px;padding:clamp(18px,3vw,32px);margin-top:20px}
-.quiz .qn{font-size:14px;color:#a9d4c2}
+.quiz .qn{font-size:14px;color:var(--t2)}
 .quiz h3{font-size:clamp(22px,3vw,32px);margin:6px 0 18px}
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.opts button{border-radius:16px;min-height:60px;flex-direction:column;align-items:flex-start;justify-content:center;text-align:start;padding:10px 16px;border-color:#2b7a5b;background:#0f5c40;line-height:1.25}
-.opts button small{display:block;color:#a9d4c2;font-weight:500}
+.opts button{border-radius:16px;min-height:60px;flex-direction:column;align-items:flex-start;justify-content:center;text-align:start;padding:10px 16px;border-color:var(--edge3);background:var(--btn);line-height:1.25}
+.opts button small{display:block;color:var(--t2);font-weight:500}
 .opts button.ok{background:var(--lime);color:#111;border-color:var(--lime)}
 .opts button.ok small{color:#2d3a10}
 .opts button.no{background:#ff8a73;color:#2a0d07;border-color:#ff8a73}
@@ -165,6 +171,17 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 @media(max-width:900px){.top,.grid3,.two{grid-template-columns:minmax(0,1fr)}.months{grid-template-columns:repeat(6,minmax(0,1fr))}.facts{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.clock{grid-template-columns:32px repeat(24,minmax(0,1fr));gap:2px}.clock .hr{font-size:0}.clock .hr:nth-child(6n+2){font-size:11px}}
 @media(prefers-reduced-motion:no-preference){.bar .t i,.months button i{transition:width .4s,height .4s}}
+.svc{display:inline-block;border-radius:999px;padding:2px 10px;font:600 12px Inter,sans-serif;color:#fff;margin-top:4px}
+.svc.spotify{background:#0b4d36}.svc.ytm{background:#b0001a}.svc.apple{background:#c0174a}
+.pl div{display:flex;flex-direction:column;align-items:flex-start}.pl.r div{align-items:flex-end}
+.src{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+.src section{background:var(--over);border-radius:20px;padding:18px}
+.src h3{display:flex;align-items:center;gap:10px}
+.src h3 i{width:14px;height:14px;border-radius:50%;flex:none}
+.src ol{margin:0;padding-left:20px;list-style:decimal}
+.src li{padding:3px 0;color:var(--t1)}
+.src li b{color:#fff}
+@media(max-width:900px){.src{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -188,9 +205,10 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
    <div class="figs" id="figs"></div>
   </div>
   <svg id="stream" role="img" aria-label="Listening by month"></svg>
-  <p class="note" id="srcnote">Sample data from invented artists. Load your own export below to see yours.</p>
+  <div class="foot"><p class="note" id="srcnote">Sample data from invented artists. Load your own export below to see yours.</p><a class="cue" href="#after">See more</a></div>
  </div>
 </header>
+<div id="after"></div>
 
 <section class="band now" id="now" hidden>
  <div class="wrap">
@@ -257,21 +275,27 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
  <section class="band load" id="load">
   <div class="wrap">
    <h2>Use your own listening history</h2>
+   <p style="max-width:62ch;margin:12px 0 0;color:var(--t1)">Works with Spotify, YouTube Music and Apple Music. Download your history once, drop the file in, and the page switches to your app's colours.</p>
+   <div class="src">
+    <section><h3><i style="background:#1ed760"></i>Spotify</h3><ol>
+     <li>Open <a href="https://www.spotify.com/account/privacy/">spotify.com/account/privacy</a>.</li>
+     <li>Tick <b>Extended streaming history</b> and press <b>Request data</b>.</li>
+     <li>Confirm the email. The download arrives within 30 days, often sooner.</li></ol></section>
+    <section><h3><i style="background:#ff0033"></i>YouTube Music</h3><ol>
+     <li>Open <a href="https://takeout.google.com/">takeout.google.com</a> and press <b>Deselect all</b>.</li>
+     <li>Tick <b>YouTube and YouTube Music</b>. Under <b>All YouTube data included</b> keep only <b>history</b>, and under <b>Multiple formats</b> set history to <b>JSON</b>.</li>
+     <li>Press <b>Next step</b>, then <b>Create export</b>. It usually takes minutes to hours.</li></ol></section>
+    <section><h3><i style="background:#fa2d48"></i>Apple Music</h3><ol>
+     <li>Open <a href="https://privacy.apple.com/">privacy.apple.com</a> and choose <b>Request a copy of your data</b>.</li>
+     <li>Tick <b>Apple Media Services information</b> and continue.</li>
+     <li>Apple emails you when it's ready, usually within a few days.</li></ol></section>
+   </div>
    <div class="two">
     <div>
-     <ol class="steps">
-      <li><span>Open <a href="https://www.spotify.com/account/privacy/">spotify.com/account/privacy</a> on a computer and sign in.</span></li>
-      <li><span>Tick <b>Extended streaming history</b> (every play since you joined, with exact times). Untick the others unless you want them.</span></li>
-      <li><span>Press <b>Request data</b>, then confirm with the link Spotify emails you.</span></li>
-      <li><span>Wait for the second email with your download. Spotify says up to 30 days; it often comes sooner.</span></li>
-      <li><span>Drop the .zip, or the Streaming_History_Audio JSON files inside it, into the box.</span></li>
-     </ol>
-    </div>
-    <div>
      <div id="drop">
-      <p>Drop your Spotify .zip or JSON files here</p>
+      <p>Drop your Spotify, YouTube Music or Apple Music .zip here</p>
       <label class="btn fill" for="file" style="display:inline-flex;align-items:center">Choose files</label>
-      <input type="file" id="file" multiple accept=".json,.zip,application/json,application/zip">
+      <input type="file" id="file" multiple accept=".json,.csv,.zip,application/json,text/csv,application/zip">
       <p id="status" aria-live="polite"></p>
       <p style="font-size:14px">Your files are read inside this page only. Nothing is uploaded anywhere.</p>
       <button type="button" id="reset" hidden>Remove the export</button>
@@ -369,27 +393,83 @@ function fromRecords(recs){
  }
  return out;
 }
-async function readFiles(files){
- const st=$('status');const recs=[];let bytes=0;
- for(const f of files){
-  if(/\.zip$/i.test(f.name)){
-   if(!window.JSZip){st.textContent='The zip reader did not load. Unzip the file and drop the JSON files instead.';return}
-   st.textContent='Opening '+f.name+'…';
-   const z=await JSZip.loadAsync(f);
-   const names=Object.keys(z.files).filter(n=>/Streaming_?History.*\.json$/i.test(n)&&!/Video/i.test(n));
-   for(const n of names){const txt=await z.files[n].async('string');bytes+=txt.length;st.textContent='Read '+(bytes/1e6).toFixed(1)+' MB';try{const j=JSON.parse(txt);if(Array.isArray(j))recs.push(...j)}catch(e){}}
-  }else if(/\.json$/i.test(f.name)){
-   const txt=await f.text();bytes+=txt.length;st.textContent='Read '+(bytes/1e6).toFixed(1)+' MB';
-   try{const j=JSON.parse(txt);if(Array.isArray(j))recs.push(...j)}catch(e){}
-  }
+const SVC={spotify:'Spotify',ytm:'YouTube Music',apple:'Apple Music'};
+let EXPSRC='spotify';
+function fromYT(arr){
+ const out=[];
+ for(const x of arr){
+  if(!x||x.header!=='YouTube Music'||!x.title||!x.time)continue;
+  const tr=String(x.title).replace(/^(Watched|Посмотрели видео|Переглянуто|Vous avez regardé|Visto|Has visto|Angesehen|Obejrzano|Hai guardato)\s*:?\s*/i,'');
+  const s0=x.subtitles&&x.subtitles[0];const ar=s0&&s0.name?String(s0.name).replace(/\s+-\s+Topic$/,''):'';
+  const t=Date.parse(x.time);if(!ar||!isFinite(t))continue;
+  out.push({t,ms:210000,tr,ar,sk:false});
  }
- const plays=fromRecords(recs);
- if(!plays.length){st.textContent='No music plays found. Use the Streaming_History_Audio files from your export.';return}
+ return out;
+}
+function csv(text){
+ const rows=[];let row=[],f='',q=false;
+ for(let i=0;i<text.length;i++){const c=text[i];
+  if(q){if(c=='"'){if(text[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c=='"')q=true;else if(c==','){row.push(f);f=''}else if(c=='\n'){row.push(f);rows.push(row);row=[];f=''}else if(c!='\r')f+=c}
+ if(f||row.length){row.push(f);rows.push(row)}
+ return rows;
+}
+function fromApple(text){
+ const R=csv(text.replace(/^﻿/,''));const h=(R[0]||[]).map(x=>x.trim());const ix=n=>h.indexOf(n);const out=[];
+ if(ix('Track Description')>=0&&ix('Date Played')>=0){
+  const iD=ix('Date Played'),iH=ix('Hours'),iT=ix('Track Description'),iMs=ix('Play Duration Milliseconds'),iC=ix('Play Count');
+  for(const r of R.slice(1)){
+   const d=String(r[iD]||''),desc=r[iT];if(d.length<8||!desc)continue;
+   const k=desc.indexOf(' - ');if(k<0)continue;
+   const ar=desc.slice(0,k).trim(),tr=desc.slice(k+3).trim(),n=Math.min(500,Math.max(1,+r[iC]||1)),ms=(+r[iMs]||0)/n;
+   const hs=String(r[iH]||'12').split(/[^0-9]+/).filter(Boolean).map(Number);
+   for(let j=0;j<n;j++)out.push({t:new Date(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8),hs[j%hs.length]??12,j%60).getTime(),ms,tr,ar,sk:ms<30000});
+  }
+  return {plays:out,kind:'daily'};
+ }
+ const iN=ix('Song Name'),iA=[ix('Artist Name'),ix('Container Artist Name')].find(i=>i>=0),iTs=[ix('Event Start Timestamp'),ix('Event End Timestamp'),ix('Event Received Timestamp')].find(i=>i>=0),iMs=ix('Play Duration Milliseconds');
+ if(iN>=0&&iA!=null&&iTs!=null&&iMs>=0){
+  for(const r of R.slice(1)){const tr=r[iN],ar=r[iA],t=Date.parse(r[iTs]),ms=+r[iMs]||0;if(!tr||!ar||!isFinite(t)||ms<=0)continue;out.push({t,ms,tr,ar,sk:ms<30000})}
+  return {plays:out,kind:'activity'};
+ }
+ return null;
+}
+async function readFiles(files){
+ const st=$('status');let bytes=0;const S=[],Y=[],AD=[],AA=[];
+ const prog=n=>{bytes+=n;st.textContent='Read '+(bytes/1e6).toFixed(1)+' MB'};
+ const handle=async(name,getText)=>{
+  const base=name.split('/').pop();
+  if(/\.json$/i.test(base)){
+   if(/Video/i.test(base))return;
+   const txt=await getText();prog(txt.length);
+   const head=txt.slice(0,4000);if(!/"titleUrl"|"header"|"ts"|"endTime"/.test(head))return;
+   let j;try{j=JSON.parse(txt)}catch(e){return}
+   if(!Array.isArray(j))return;
+   if(/"header"/.test(head))Y.push(...j);else S.push(...j);
+  }else if(/\.csv$/i.test(base)&&/play/i.test(base)){
+   const txt=await getText();prog(txt.length);
+   const r=fromApple(txt);if(r)(r.kind=='daily'?AD:AA).push(...r.plays);
+  }
+ };
+ const walk=async(blob,label)=>{
+  if(!window.JSZip)throw new Error('the zip reader did not load. Unzip the file and drop the files inside instead');
+  st.textContent='Opening '+label+'…';
+  const z=await JSZip.loadAsync(blob);
+  for(const n of Object.keys(z.files)){const e=z.files[n];if(e.dir)continue;
+   if(/\.zip$/i.test(n))await walk(await e.async('blob'),n.split('/').pop());
+   else await handle(n,()=>e.async('string'));
+  }
+ };
+ for(const f of files){if(/\.zip$/i.test(f.name))await walk(f,f.name);else await handle(f.name,()=>f.text())}
+ const C={spotify:fromRecords(S),ytm:fromYT(Y),apple:AD.length?AD:AA};
+ const src=Object.keys(C).sort((a,b)=>C[b].length-C[a].length)[0],plays=C[src];
+ if(!plays.length){st.textContent='No music plays found in those files. Check the steps above for your app.';return}
+ plays.sort((a,b)=>a.t-b.t);
  const seen=new Set();const uniq=plays.filter(p=>{const k=p.t+'|'+p.tr+'|'+p.ms;if(seen.has(k))return false;seen.add(k);return true});
- EXP=uniq;await kvSet('exp',EXP);await kvSet('tid',TID);
- st.textContent=uniq.length.toLocaleString()+' plays loaded.';
+ EXP=uniq;EXPSRC=src;await kvSet('exp',EXP);await kvSet('src',src);await kvSet('tid',TID);
+ st.textContent=uniq.length.toLocaleString()+' plays from '+SVC[src]+' loaded.'+(src=='ytm'?' YouTube Music does not record listening time, so hours assume 3.5 minutes a play.':'');
  assemble();
- if(NOW)fillGenres($('cstatus')).then(assemble).catch(e=>$('cstatus').textContent=e.message);window.scrollTo({top:0,behavior:'smooth'});
+ if(LS.get('yis-tok'))fillGenres($('cstatus')).then(assemble).catch(e=>$('cstatus').textContent=e.message);window.scrollTo({top:0,behavior:'smooth'});
 }
 
 /* ---------- model ---------- */
@@ -419,7 +499,7 @@ function tracks(el,items){
  el.innerHTML=items.map((o,i)=>`<li class="tr"><em>${i+1}</em><div><strong>${esc(o.p.tr)}</strong><span>${esc(o.p.ar)}</span></div><small>${o.n.toLocaleString()} plays</small></li>`).join('');
 }
 function genres(el,list,m){
- if(!hasG()){el.innerHTML='<li class="note">Your export has no genres. Genres come from looking up each artist on Spotify, which is the next step for this app.</li>';return}
+ if(!hasG()){el.innerHTML='<li class="note">Your history has no genres. Connect Spotify and they are looked up for your artists automatically.</li>';return}
  bars(el,top(list,p=>p.g,6),'g',m);
 }
 
@@ -497,7 +577,7 @@ function render(){
   ['',arts.toLocaleString(),`Artists, ${newA.toLocaleString()} new to you`],
   ['',trks.toLocaleString(),'Different tracks'],
  ].map(f=>`<div class="fig ${f[0]}"><b>${f[1]}</b><span>${f[2]}</span></div>`).join('');
- $('srcnote').textContent=(D.sample?'Sample data from invented artists. Load your own export below to see yours. ':'Your Spotify export. ')+'The ribbons show your top '+(hasG()?'genres':'artists')+' month by month; thicker means more listening.';
+ $('srcnote').textContent=(D.sample?'Sample data from invented artists. Load your own export below to see yours. ':'Your '+SVC[D.src||'spotify']+' history. '+(D.src=='ytm'?'Hours are estimated at 3.5 minutes a play. ':''))+'The ribbons show your top '+(hasG()?'genres':'artists')+' month by month; thicker means more listening.';
  if(THIN)thinHero();
  drawStream();
 
@@ -667,7 +747,15 @@ async function fillGenres(st){
   (j.tracks||[]).forEach((t,k)=>{const a=t&&t.artists&&(t.artists.find(z=>z.name==ch[k])||t.artists[0]);if(a)AID[ch[k]]=a.id});
   st.textContent=`Finding your artists… ${Math.min(i+50,needT.length)} of ${needT.length}`;
  }
- const ids=names.filter(n=>AID[n]);
+ const msBy={};for(const p of (EXP||[]))msBy[p.ar]=(msBy[p.ar]||0)+p.ms;
+ const needS=names.filter(n=>!AID[n]&&!TID[n]).sort((a,b)=>(msBy[b]||0)-(msBy[a]||0)).slice(0,300);
+ for(let i=0;i<needS.length;i++){const n=needS[i];
+  const j=await api('/search?type=artist&limit=5&q='+encodeURIComponent(n));
+  const hit=((j.artists&&j.artists.items)||[]).find(a=>a&&a.name.toLowerCase()==n.toLowerCase());
+  if(hit){AID[n]=hit.id;if(hit.genres)G[n]=hit.genres}else G[n]=[];
+  if(i%10==9)st.textContent=`Matching your artists on Spotify… ${i+1} of ${needS.length}`;
+ }
+ const ids=names.filter(n=>AID[n]&&!(n in G&&G[n].length));
  for(let i=0;i<ids.length;i+=50){
   const ch=ids.slice(i,i+50);
   const j=await api('/artists?ids='+ch.map(n=>AID[n]).join(','));
@@ -694,10 +782,12 @@ function assemble(){
  const base=EXP||[];const last=base.length?base[base.length-1].t:0;
  const plays=[...base,...LOG.filter(p=>p.t>last)].map(p=>({t:p.t,ms:p.ms,tr:p.tr,ar:p.ar,sk:p.sk}));
  D=plays.length?{plays,genres:G,sample:false}:sample();
+ D.src=EXP?EXPSRC:'spotify';document.documentElement.dataset.src=D.src;
+ const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content={spotify:'#0b4d36',ytm:'#b0001a',apple:'#c0174a'}[D.src];
  THIN=!!NOW&&!EXP&&(!plays.length||plays[plays.length-1].t-plays[0].t<60*864e5);
  if(plays.length&&!Object.values(G).some(g=>g&&g.length))D.genres={};
  $('reset').hidden=!EXP;
- prep();year=null;month=null;render();
+ prep();year=null;month=null;render();renderFriends();
  if(!THIN&&!D.sample&&!EXP)$('srcnote').textContent='Built from the plays this app has saved since you connected. Your full history arrives with the Spotify export.';
 }
 const img=(im,round)=>{const u=im&&im.length?(im.find(x=>x.width&&x.width<=320)||im[0]).url:'';return u?`<img src="${esc(u)}" alt="" width="44" height="44" loading="lazy"${round?' class="r"':''}>`:'<span class="ph"></span>'};
@@ -710,9 +800,15 @@ async function dec(t){const s=atob(t.slice(1).replace(/-/g,'+').replace(/_/g,'/'
  if(t[0]=='z')b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
  return JSON.parse(new TextDecoder().decode(b))}
 const myId=()=>{let i=LS.get('yis-me');if(!i){i=b64u(crypto.getRandomValues(new Uint8Array(6)));LS.set('yis-me',i)}return i};
+const fromPlays=()=>!!(EXP&&EXP.length)&&(!NOW||EXPSRC!=='spotify');
+const canSnap=()=>!!NOW||!!(EXP&&EXP.length);
 function snap(name){
- const o={v:1,n:name,id:myId(),d:Date.now(),r:{}};
- [['s','short_term'],['m','medium_term'],['l','long_term']].forEach(([k,r])=>{o.r[k]={a:NOW[r].a.slice(0,20).map(a=>[a.name,(a.genres||[]).slice(0,3)]),t:NOW[r].t.slice(0,15).map(t=>[t.name,t.artists[0].name])}});
+ const o={v:1,n:name,id:myId(),d:Date.now(),r:{},src:D.src||'spotify'};
+ if(fromPlays()){
+  const P=D.plays,end=P.length?P[P.length-1].t:Date.now();
+  [['s',28],['m',182],['l',365]].forEach(([k,days])=>{const L=P.filter(p=>p.t>end-days*864e5);o.r[k]={a:top(L,p=>p.ar,20).map(x=>[x.k,(G[x.k]||[]).slice(0,3)]),t:top(L,p=>p.tr+'\u0001'+p.ar,15).map(x=>[x.p.tr,x.p.ar])}});
+ }else{o.src='spotify';
+ [['s','short_term'],['m','medium_term'],['l','long_term']].forEach(([k,r])=>{o.r[k]={a:NOW[r].a.slice(0,20).map(a=>[a.name,(a.genres||[]).slice(0,3)]),t:NOW[r].t.slice(0,15).map(t=>[t.name,t.artists[0].name])}});}
  if(EXP&&!D.sample){const y=new Date().getFullYear();o.h=Math.round(hrs(D.plays.filter(p=>p.y==y).reduce((a,p)=>a+p.ms,0)));o.y=y}
  return o;
 }
@@ -731,8 +827,8 @@ const cos=(a,b)=>{let d=0,x=0,y=0;for(const k in a){x+=a[k]*a[k];if(k in b)d+=a[
 const ini=n=>(String(n).trim()[0]||'?').toUpperCase();
 function renderFriends(){
  const F=friends();
- $('sform').hidden=!NOW;
- $('snote').textContent=NOW?'':'Connect Spotify first, then you can create your battle link.';
+ $('sform').hidden=!canSnap();
+ $('snote').textContent=canSnap()?'':'Connect Spotify or load your YouTube Music or Apple Music history first, then you can create your battle link.';
  $('sname').value=$('sname').value||LS.get('yis-name')||'';
  if(SEL&&!F.some(f=>f.id==SEL))SEL=null;
  if(!SEL&&F.length)SEL=F[F.length-1].id;
@@ -770,22 +866,24 @@ function quizHTML(fr){
   <div class="opts">${Q.opts.map((o,j)=>`<button type="button" data-qa="${j}" ${done?'disabled':''} class="${done&&o[0]===Q.ans?'ok':done&&j===z.picked?'no':''}">${esc(o[0])}${o[1]?`<small>${esc(o[1])}</small>`:''}</button>`).join('')}</div>
   <div class="qfoot"><b>${z.score} correct so far</b>${done?`<button type="button" class="btn fill" data-q="next">${z.i+1<z.qs.length?'Next question':'See my score'}</button>`:'<span></span>'}</div></div>`;
 }
+const badge=x=>SVC[x]?`<span class="svc ${x}">${SVC[x]}</span>`:'';
 function rows(list){return list.map((x,i)=>`<li class="tr"><em>${i+1}</em><div><strong>${esc(x[0])}</strong><span>${esc(x[1])}</span></div><small></small></li>`).join('')}
 function battleHTML(fr){
- if(!NOW)return `<div class="vs"><div class="vshead"><div class="pl"><i>${esc(ini(fr.n))}</i><b>${esc(fr.n)}</b></div><div></div><div></div></div>
+ if(!canSnap())return `<div class="vs"><div class="vshead"><div class="pl"><i>${esc(ini(fr.n))}</i><div><b>${esc(fr.n)}</b>${badge(fr.src)}</div></div><div></div><div></div></div>
   <div class="grid3"><div class="col"><h3>Their top artists</h3><ol>${rows(fr.r.s.a.slice(0,5).map(a=>[a[0],(a[1]||[]).slice(0,2).join(', ')]))}</ol></div><div class="col"><h3>Their top songs</h3><ol>${rows(fr.r.s.t.slice(0,5))}</ol></div>
-  <div class="col"><h3>Ready to battle?</h3><p>Play the quiz below now, or connect your Spotify to see your taste match with ${esc(fr.n)} and who wins each round.</p><button type="button" class="btn fill" data-go="conn">Connect Spotify</button></div></div></div>`+'<div id="quiz">'+quizHTML(fr)+'</div>';
+  <div class="col"><h3>Ready to battle?</h3><p>Play the quiz below now, or connect Spotify (or load your YouTube Music or Apple Music history further down) to see your taste match with ${esc(fr.n)}.</p><button type="button" class="btn fill" data-go="conn">Connect Spotify</button></div></div></div>`+'<div id="quiz">'+quizHTML(fr)+'</div>';
  const A=feats(snap(LS.get('yis-name')||'You')),B=feats(fr);
- const match=Math.round(100*(.4*cos(A.W,B.W)+.6*cos(A.G,B.G)));
+ const hasGs=Object.keys(A.G).length&&Object.keys(B.G).length,match=Math.round(100*(hasGs?.4*cos(A.W,B.W)+.6*cos(A.G,B.G):cos(A.W,B.W)));
  const R=[['Genre explorer','Different genres among your top artists',A.gen,B.gen],['Artist explorer','Different artists across your top lists',A.art,B.art],['Loyal fan','Current top 20 artists who were also in your year top 20',A.loyal,B.loyal],['Fresh finds','New names in your current top 20',A.fresh,B.fresh]];
  if(A.h!=null&&B.h!=null)R.push(['Most hours','Hours listened this year',A.h,B.h]);
+ const RR=R.filter(r=>r[2]+r[3]>0);R.length=0;R.push(...RR);
  let sa=0,sb=0;R.forEach(r=>{if(r[2]>r[3])sa++;else if(r[3]>r[2])sb++});
  const verdict=sa==sb?`It's a draw, ${sa}–${sb}`:sa>sb?`You win ${sa}–${sb}`:`${esc(fr.n)} wins ${sb}–${sa}`;
  const both=(a,b)=>Object.keys(a).filter(k=>k in b).sort((x,y)=>(a[y]+b[y])-(a[x]+b[x]));
  const sA=both(A.W,B.W).slice(0,8),sG=both(A.G,B.G).slice(0,6),sT=[...A.T].filter(t=>B.T.has(t)).slice(0,5).map(t=>t.split('\u0001'));
  const chips=l=>'<div class="chips">'+l.map(n=>`<span>${esc(n)}</span>`).join('')+'</div>';
  return `<div class="vs">
-  <div class="vshead"><div class="pl"><i>${esc(ini(LS.get('yis-name')||'Y'))}</i><b>You</b></div><div class="mid"><strong>${match}%</strong><span>taste match</span></div><div class="pl r"><i>${esc(ini(fr.n))}</i><b>${esc(fr.n)}</b></div></div>
+  <div class="vshead"><div class="pl"><i>${esc(ini(LS.get('yis-name')||'Y'))}</i><div><b>You</b>${badge(fromPlays()?D.src:'spotify')}</div></div><div class="mid"><strong>${match}%</strong><span>taste match</span></div><div class="pl r"><i>${esc(ini(fr.n))}</i><div><b>${esc(fr.n)}</b>${badge(fr.src)}</div></div></div>
   <p class="verdict">${verdict}</p>
   <ol class="rounds">${R.map(r=>{const mx=Math.max(r[2],r[3],1);return `<li><div class="rl"><b>${r[0]}</b><span>${r[1]}</span></div><div class="duel"><span class="${r[2]>r[3]?'win':''}"><i style="width:${(r[2]/mx*100).toFixed(1)}%"></i><em>${r[2]} you</em></span><span class="${r[3]>r[2]?'win':''}"><i style="width:${(r[3]/mx*100).toFixed(1)}%"></i><em>${r[3]} them</em></span></div></li>`}).join('')}</ol>
   <div class="grid3">
@@ -795,7 +893,7 @@ function battleHTML(fr){
   </div>
   <p class="note">Snapshot from ${new Date(fr.d).toLocaleDateString()}. Ask ${esc(fr.n)} for a fresh link to update it.</p></div>`+'<div id="quiz">'+quizHTML(fr)+'</div>';
 }
-$('sform').addEventListener('submit',async e=>{e.preventDefault();if(!NOW)return;
+$('sform').addEventListener('submit',async e=>{e.preventDefault();if(!canSnap())return;
  const n=$('sname').value.trim().slice(0,24)||'A friend';LS.set('yis-name',n);
  try{const url=REDIR+'#s='+await enc(snap(n));$('slink').textContent=url;$('sout').hidden=false;$('sshare').hidden=!navigator.share;$('sout').dataset.u=url}catch(err){$('snote').textContent='Could not make the link: '+err.message}});
 $('scopy').addEventListener('click',()=>{navigator.clipboard.writeText($('sout').dataset.u).then(()=>{$('scopy').textContent='Copied'},()=>{$('snote').textContent='Copy did not work. Select the link and copy it by hand.'})});
@@ -846,7 +944,7 @@ $('copyr').addEventListener('click',()=>{navigator.clipboard.writeText(REDIR).th
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{
  $('ruri').textContent=REDIR;$('cid').value=LS.get('yis-cid')||'';
- const v=await Promise.all(['exp','log','genres','aid','tid','now'].map(kvGet));
+ const v=await Promise.all(['exp','log','genres','aid','tid','now','src'].map(kvGet));EXPSRC=SVC[v[6]]?v[6]:'spotify';
  EXP=v[0]||null;LOG=v[1]||[];G=v[2]||{};AID=v[3]||{};TID=v[4]||{};NOW=v[5]||null;
  const q=new URLSearchParams(location.search);
  if(q.get('code')){
