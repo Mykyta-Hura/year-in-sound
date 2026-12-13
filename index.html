@@ -214,6 +214,9 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .tmh input{font:16px Inter,sans-serif;min-height:44px;border-radius:999px;border:2px solid var(--line);padding:0 14px;background:var(--bg);color:var(--ink)}
 .otd{margin:0;padding-left:18px}.otd li{padding:4px 0}
 @media(max-width:900px){.facts.four{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;background:#111;color:#fff;border-radius:16px;padding:12px 44px 12px 18px;max-width:min(560px,92vw);box-shadow:0 8px 30px rgba(0,0,0,.35);line-height:1.4}
+#toast a{color:var(--lime)}#toast button:not(.x){margin-left:8px;min-height:36px;padding:0 14px;font-size:14px;color:#fff;border-color:#fff}
+#toast .x{position:absolute;right:6px;top:6px;border:0;background:none;color:#fff;min-height:32px;width:32px;padding:0;font-size:20px}
 </style>
 </head>
 <body>
@@ -245,7 +248,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 
 <section class="band now" id="now" hidden>
  <div class="wrap">
-  <div class="nh"><h2>What you're into right now <button type="button" class="sharebtn" data-card="now" style="vertical-align:middle">Share</button></h2>
+  <div class="nh"><h2>What you're into right now <button type="button" class="sharebtn" data-card="now" style="vertical-align:middle">Share</button> <button type="button" class="sharebtn" data-pl="now" style="vertical-align:middle">Save as playlist</button></h2>
    <div class="tabs" role="tablist" id="tabs">
     <button type="button" role="tab" data-r="short_term" aria-selected="true">4 weeks</button>
     <button type="button" role="tab" data-r="medium_term" aria-selected="false">6 months</button>
@@ -263,7 +266,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 <main>
  <section class="band" id="week" hidden>
   <div class="wrap">
-   <div class="mhead" style="margin-top:0"><h2>Your week</h2><p id="wsum"></p><button type="button" class="sharebtn" data-card="week">Share my week</button></div>
+   <div class="mhead" style="margin-top:0"><h2>Your week</h2><p id="wsum"></p><button type="button" class="sharebtn" data-card="week">Share my week</button><button type="button" class="sharebtn" data-pl="week">Save as playlist</button></div>
    <div class="facts four" id="wfacts"></div>
   </div>
  </section>
@@ -286,7 +289,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
   <div class="wrap">
    <h2>Month by month</h2>
    <div class="months" id="months"></div>
-   <div class="mhead"><h2 id="mname"></h2><p id="msum"></p><button type="button" class="sharebtn" data-card="month">Share this month</button></div>
+   <div class="mhead"><h2 id="mname"></h2><p id="msum"></p><button type="button" class="sharebtn" data-card="month">Share this month</button><button type="button" class="sharebtn" data-pl="month">Save as playlist</button></div>
    <div class="grid3">
     <div class="col"><h3>Top artists</h3><ol id="mart"></ol></div>
     <div class="col"><h3>Top tracks</h3><ol id="mtrk"></ol></div>
@@ -300,7 +303,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 
  <section class="band alt" id="year">
   <div class="wrap">
-   <h2 id="yhead">The whole year</h2>
+   <div class="mhead" style="margin-top:0"><h2 id="yhead">The whole year</h2><button type="button" class="sharebtn" data-pl="year">Save my top songs as a playlist</button></div>
    <div class="grid3" style="margin-top:24px">
     <div class="col"><h3>Top artists</h3><ol id="yart"></ol></div>
     <div class="col"><h3>Top tracks</h3><ol id="ytrk"></ol></div>
@@ -384,6 +387,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 </main>
 
 <div id="tip" role="tooltip"></div>
+<div id="toast" role="status" hidden></div>
 <dialog id="card" aria-label="Share card"><img id="cardimg" alt="Your share card"><div class="row"><button type="button" class="btn fill" id="cshare" hidden>Share</button><button type="button" id="csave">Download image</button><button type="button" id="cclose">Close</button></div><p class="note">Post it to your story or send it to a friend.</p></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
@@ -755,13 +759,14 @@ async function login(){
  const cid=CID();
  const v=b64u(crypto.getRandomValues(new Uint8Array(48)));LS.set('yis-ver',v);
  const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
- location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({response_type:'code',client_id:cid,scope:'user-top-read user-read-recently-played',code_challenge_method:'S256',code_challenge:ch,redirect_uri:REDIR});
+ location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({response_type:'code',client_id:cid,scope:'user-top-read user-read-recently-played playlist-modify-private',code_challenge_method:'S256',code_challenge:ch,redirect_uri:REDIR});
 }
 async function tokenReq(body){
  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body)});
  const j=await r.json().catch(()=>({}));
  if(!r.ok)throw new Error('Spotify sign-in failed: '+(j.error_description||j.error||r.status));
  const old=JSON.parse(LS.get('yis-tok')||'{}');
+ if(j.scope)LS.set('yis-scope',j.scope);
  LS.set('yis-tok',JSON.stringify({a:j.access_token,r:j.refresh_token||old.r,e:Date.now()+(j.expires_in-60)*1000}));
 }
 /* ---------- background tracker ---------- */
@@ -823,10 +828,10 @@ async function token(){
  await tokenReq({grant_type:'refresh_token',refresh_token:t.r,client_id:CID()});
  return JSON.parse(LS.get('yis-tok')).a;
 }
-async function api(path){
+async function api(path,opt){
  for(let i=0;i<5;i++){
   const tk=await token();if(!tk)throw new Error('Not signed in');
-  const r=await fetch('https://api.spotify.com/v1'+path,{headers:{Authorization:'Bearer '+tk}});
+  const r=await fetch('https://api.spotify.com/v1'+path,opt?{method:opt.method,headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify(opt.body)}:{headers:{Authorization:'Bearer '+tk}});
   if(r.status==429){await new Promise(z=>setTimeout(z,(+r.headers.get('Retry-After')||2)*1000));continue}
   if(r.status==401&&i==0){const t=JSON.parse(LS.get('yis-tok'));t.e=0;LS.set('yis-tok',JSON.stringify(t));continue}
   if(r.status==403)throw Object.assign(new Error('Spotify has not let this account in yet. The app owner needs to add your Spotify email under Users and Access.'),{code:403});
@@ -1187,6 +1192,29 @@ function groupHTML(F){
   <div class="col"><h3>Leaderboard</h3><ol>${board.map(([p,n],i)=>`<li class="tr"><em>${i+1}</em><div><strong>${esc(p.n)}</strong><span>${n} round${n==1?'':'s'} won</span></div><small></small></li>`).join('')}</ol>${pair&&pair[2]>0?`<p class="note">Best match among your friends: ${esc(pair[0])} and ${esc(pair[1])}, ${pair[2]}%.</p>`:''}</div>
  </div></div>`;
 }
+/* ---------- save as playlist ---------- */
+const toast=(h,keep)=>{const t=$('toast');t.innerHTML=h+'<button type="button" class="x" aria-label="Close">×</button>';t.hidden=false;clearTimeout(t._t);if(!keep)t._t=setTimeout(()=>t.hidden=true,9000)};
+$('toast').addEventListener('click',e=>{if(e.target.closest('.x'))$('toast').hidden=true;if(e.target.closest('[data-go=relog]'))login()});
+async function savePlaylist(kind){
+ if(!LS.get('yis-tok'))return toast('Connect Spotify first, then you can save playlists. <button type="button" data-go="relog">Connect Spotify</button>',1);
+ const sc=LS.get('yis-scope');if(sc&&!sc.includes('playlist-modify-private'))return toast('Spotify needs one more permission to make playlists. <button type="button" data-go="relog">Allow playlists</button>',1);
+ let uris=[],name,desc;
+ if(kind=='now'){const N=NOW&&NOW[range];if(!N)return;uris=N.t.slice(0,30).map(t=>t.uri).filter(Boolean);
+  name='Year in sound · '+{short_term:'Last 4 weeks',medium_term:'Last 6 months',long_term:'Past year'}[range];desc='My top songs right now, made with Year in sound.'}
+ else{const [wa,wb]=weekSpan(),L=D.plays.filter(p=>p.y==year),P=kind=='week'?D.plays.filter(p=>p.t>=wa&&p.t<wb):kind=='month'?L.filter(p=>p.m==month):L;
+  const T=[...top(P,p=>p.tr+'\u0001'+p.ar,200)].sort((a,b)=>b.n-a.n||b.ms-a.ms).slice(0,30);
+  name='Year in sound · '+(kind=='week'?'My week':kind=='month'?MON[month]+' '+year:'My '+year);desc='My most played songs, made with Year in sound.';
+  for(let i=0;i<T.length;i++){toast(`Finding your songs on Spotify… ${i+1} of ${T.length}`,1);
+   const o=T[i];if(o.p.u){uris.push(o.p.u);continue}
+   try{const j=await api('/search?type=track&limit=1&q='+encodeURIComponent(`track:${o.p.tr} artist:${o.p.ar}`));const t=j.tracks&&j.tracks.items[0];if(t)uris.push(t.uri)}catch(e){if(e.code==403)throw e}}}
+ if(!uris.length)return toast('None of these songs could be found on Spotify.');
+ toast('Making the playlist…',1);
+ const pl=await api('/me/playlists',{method:'POST',body:{name,description:desc,public:false}});
+ await api(`/playlists/${pl.id}/items`,{method:'POST',body:{uris:[...new Set(uris)]}});
+ toast(`Saved <b>${esc(name)}</b> with ${new Set(uris).size} songs. <a href="${esc((pl.external_urls&&pl.external_urls.spotify)||'https://open.spotify.com/playlist/'+pl.id)}" target="_blank" rel="noopener">Open in Spotify</a>`,1);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(!b)return;b.disabled=true;
+ savePlaylist(b.dataset.pl).catch(err=>toast(err.code==403?'Spotify did not allow it. Press the button to sign in again and allow playlists. <button type="button" data-go="relog">Sign in again</button>':esc(err.message),1)).finally(()=>b.disabled=false)});
 /* ---------- share cards ---------- */
 let CARD=null;
 function cardData(kind){
