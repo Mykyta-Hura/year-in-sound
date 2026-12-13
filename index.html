@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Year in sound</title>
-<meta name="claude:search" content="A year-round, Wrapped-style dashboard of Spotify listening stats. Drop in a Spotify streaming history export to see hours listened, top artists, tracks and genres for the whole year and for each month, plus a weekday by hour listening clock. Rich green poster look with a flowing stream chart of genres across the months, a week by week breakdown, and hover popups listing the songs behind each month, week, artist and genre. Opens with sample listening data.">
+<meta name="claude:search" content="A year-round, Wrapped-style dashboard of Spotify listening stats. Drop in a Spotify streaming history export to see hours listened, top artists, tracks and genres for the whole year and for each month, plus a weekday by hour listening clock. Rich green poster look with a flowing stream chart of genres across the months, a week by week breakdown, share links to battle friends on taste match, and hover popups listing the songs behind each month, week, artist and genre. Opens with sample listening data.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b4d36">
 <link rel="icon" href="icon-192.png">
@@ -121,6 +121,32 @@ ol{list-style:none;margin:0;padding:0}
 .setup form{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 #cid{font:16px Inter,sans-serif;min-height:44px;border-radius:999px;border:2px solid #a9d4c2;background:#062419;color:#fff;padding:0 16px;flex:1 1 260px}
 #cstatus{font-weight:600;color:var(--lime);min-height:1.5em}
+#sform{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+#sname{font:16px Inter,sans-serif;min-height:44px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 16px;flex:0 1 260px}
+#sout{margin-top:16px;display:grid;gap:10px}
+#slink{display:block;background:var(--bg);border-radius:12px;padding:10px 14px;font-size:13px;overflow-wrap:anywhere;max-height:4.6em;overflow:hidden}
+#sout .row{display:flex;gap:8px;flex-wrap:wrap}
+.flist{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.flist button[aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}
+.flist .x{min-height:44px;padding:0 14px;border-color:var(--line);color:var(--soft)}
+.vs{background:var(--bg);border-radius:24px;padding:clamp(18px,3vw,32px);margin-top:20px}
+.vshead{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px}
+.pl{display:flex;align-items:center;gap:12px}.pl.r{flex-direction:row-reverse;text-align:end}
+.pl i{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font:800 22px Archivo,sans-serif;font-style:normal;background:var(--co);color:var(--lime);flex:none}
+.pl.r i{background:#ff8a73;color:#2a0d07}
+.pl b{font:800 clamp(18px,2.4vw,26px)/1.1 Archivo,sans-serif;font-stretch:108%;overflow-wrap:anywhere}
+.mid{text-align:center}.mid strong{display:block;font:800 clamp(40px,7vw,72px)/1 Archivo,sans-serif;font-stretch:112%;color:var(--co2)}
+.mid span{font-size:14px;color:var(--soft)}
+.verdict{text-align:center;font:800 clamp(20px,2.6vw,28px)/1.2 Archivo,sans-serif;margin:18px 0 6px}
+.rounds li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px 20px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.rl b{display:block}.rl span{font-size:13px;color:var(--soft)}
+.duel{display:grid;gap:6px}.duel span{display:grid;grid-template-columns:minmax(0,1fr) 3.5em;gap:8px;align-items:center}
+.duel i{display:block;height:12px;border-radius:6px;min-width:4px;background:var(--co2)}
+.duel span+span i{background:#ff8a73}
+.duel em{font-style:normal;font-weight:600;font-size:14px;color:var(--soft)}
+.duel .win em{color:var(--ink);font-weight:800}
+.vs .grid3{margin-top:28px}
+@media(max-width:600px){.rounds li{grid-template-columns:minmax(0,1fr)}.pl i{width:44px;height:44px;font-size:18px}}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 @media(max-width:900px){.top,.grid3,.two{grid-template-columns:minmax(0,1fr)}.months{grid-template-columns:repeat(6,minmax(0,1fr))}.facts{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.clock{grid-template-columns:32px repeat(24,minmax(0,1fr));gap:2px}.clock .hr{font-size:0}.clock .hr:nth-child(6n+2){font-size:11px}}
@@ -136,6 +162,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
     <label for="yr" class="sr" hidden>Year</label>
     <select id="yr" aria-label="Year"></select>
     <button type="button" id="conn">Connect Spotify</button>
+    <a class="btn" href="#friends">Battle a friend</a>
     <a class="btn fill" href="#load">Load my data</a>
    </div>
   </nav>
@@ -169,6 +196,20 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 </section>
 
 <main>
+ <section class="band alt" id="friends">
+  <div class="wrap">
+   <h2>You vs your friends</h2>
+   <p style="max-width:62ch;margin:12px 0 0">Create your link and send it to a friend. When they open it and connect Spotify, you battle: taste match, genre range, loyalty and more. The link holds only your top artists, songs and genres. There is no server, so nothing is stored anywhere else.</p>
+   <div id="sbox">
+    <form id="sform"><input id="sname" placeholder="Your name" maxlength="24" autocomplete="nickname" aria-label="Your name"><button class="btn fill" type="submit">Create my battle link</button></form>
+    <div id="sout" hidden><code id="slink"></code><div class="row"><button type="button" id="scopy">Copy link</button><button type="button" id="sshare" hidden>Share</button></div></div>
+   </div>
+   <p class="note" id="snote"></p>
+   <div class="flist" id="flist"></div>
+   <div id="battle"></div>
+  </div>
+ </section>
+
  <section class="band" id="month">
   <div class="wrap">
    <h2>Month by month</h2>
@@ -646,7 +687,90 @@ function assemble(){
  if(!THIN&&!D.sample&&!EXP)$('srcnote').textContent='Built from the plays this app has saved since you connected. Your full history arrives with the Spotify export.';
 }
 const img=(im,round)=>{const u=im&&im.length?(im.find(x=>x.width&&x.width<=320)||im[0]).url:'';return u?`<img src="${esc(u)}" alt="" width="44" height="44" loading="lazy"${round?' class="r"':''}>`:'<span class="ph"></span>'};
+/* ---------- friends & battles ---------- */
+const toB64=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+async function enc(o){let b=new TextEncoder().encode(JSON.stringify(o)),z='j';
+ if(window.CompressionStream){b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());z='z'}
+ return z+toB64(b)}
+async function dec(t){const s=atob(t.slice(1).replace(/-/g,'+').replace(/_/g,'/'));let b=Uint8Array.from(s,c=>c.charCodeAt(0));
+ if(t[0]=='z')b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+ return JSON.parse(new TextDecoder().decode(b))}
+const myId=()=>{let i=LS.get('yis-me');if(!i){i=b64u(crypto.getRandomValues(new Uint8Array(6)));LS.set('yis-me',i)}return i};
+function snap(name){
+ const o={v:1,n:name,id:myId(),d:Date.now(),r:{}};
+ [['s','short_term'],['m','medium_term'],['l','long_term']].forEach(([k,r])=>{o.r[k]={a:NOW[r].a.slice(0,20).map(a=>[a.name,(a.genres||[]).slice(0,3)]),t:NOW[r].t.slice(0,15).map(t=>[t.name,t.artists[0].name])}});
+ if(EXP&&!D.sample){const y=new Date().getFullYear();o.h=Math.round(hrs(D.plays.filter(p=>p.y==y).reduce((a,p)=>a+p.ms,0)));o.y=y}
+ return o;
+}
+const okSnap=o=>o&&o.v==1&&typeof o.n=='string'&&o.r&&['s','m','l'].every(k=>o.r[k]&&Array.isArray(o.r[k].a)&&Array.isArray(o.r[k].t));
+const friends=()=>{try{return JSON.parse(LS.get('yis-friends')||'[]').filter(okSnap)}catch(e){return[]}};
+const saveFriends=f=>LS.set('yis-friends',JSON.stringify(f.slice(-20)));
+let SEL=LS.get('yis-sel');
+function feats(o){
+ const W={},G={},gs=new Set();
+ ['s','m','l'].forEach(k=>o.r[k].a.forEach(([n,g],i)=>{const w=21-i;W[n]=(W[n]||0)+w;(g||[]).forEach(x=>{G[x]=(G[x]||0)+w;gs.add(x)})}));
+ const L=new Set(o.r.l.a.map(a=>a[0])),S=o.r.s.a.map(a=>a[0]);
+ const T=new Set(['s','m','l'].flatMap(k=>o.r[k].t.map(t=>t[0]+'\u0001'+t[1])));
+ return {W,G,art:Object.keys(W).length,gen:gs.size,loyal:S.filter(n=>L.has(n)).length,fresh:S.filter(n=>!L.has(n)).length,T,h:o.h};
+}
+const cos=(a,b)=>{let d=0,x=0,y=0;for(const k in a){x+=a[k]*a[k];if(k in b)d+=a[k]*b[k]}for(const k in b)y+=b[k]*b[k];return x&&y?d/Math.sqrt(x*y):0};
+const ini=n=>(String(n).trim()[0]||'?').toUpperCase();
+function renderFriends(){
+ const F=friends();
+ $('sform').hidden=!NOW;
+ $('snote').textContent=NOW?'':'Connect Spotify first, then you can create your battle link.';
+ $('sname').value=$('sname').value||LS.get('yis-name')||'';
+ if(SEL&&!F.some(f=>f.id==SEL))SEL=null;
+ if(!SEL&&F.length)SEL=F[F.length-1].id;
+ $('flist').innerHTML=F.length?F.map(f=>`<button type="button" data-id="${esc(f.id)}" aria-pressed="${f.id==SEL}">${esc(f.n)}</button>`).join('')+(SEL?`<button type="button" class="x" id="fdel">Remove ${esc((F.find(f=>f.id==SEL)||{}).n||'')}</button>`:''):'';
+ const fr=F.find(f=>f.id==SEL);
+ $('battle').innerHTML=fr?battleHTML(fr):'';
+}
+function rows(list){return list.map((x,i)=>`<li class="tr"><em>${i+1}</em><div><strong>${esc(x[0])}</strong><span>${esc(x[1])}</span></div><small></small></li>`).join('')}
+function battleHTML(fr){
+ if(!NOW)return `<div class="vs"><div class="vshead"><div class="pl"><i>${esc(ini(fr.n))}</i><b>${esc(fr.n)}</b></div><div></div><div></div></div>
+  <div class="grid3"><div class="col"><h3>Their top artists</h3><ol>${rows(fr.r.s.a.slice(0,5).map(a=>[a[0],(a[1]||[]).slice(0,2).join(', ')]))}</ol></div><div class="col"><h3>Their top songs</h3><ol>${rows(fr.r.s.t.slice(0,5))}</ol></div>
+  <div class="col"><h3>Ready to battle?</h3><p>Connect your Spotify to see your taste match with ${esc(fr.n)} and who wins each round.</p><button type="button" class="btn fill" data-go="conn">Connect Spotify</button></div></div></div>`;
+ const A=feats(snap(LS.get('yis-name')||'You')),B=feats(fr);
+ const match=Math.round(100*(.4*cos(A.W,B.W)+.6*cos(A.G,B.G)));
+ const R=[['Genre explorer','Different genres among your top artists',A.gen,B.gen],['Artist explorer','Different artists across your top lists',A.art,B.art],['Loyal fan','Current top 20 artists who were also in your year top 20',A.loyal,B.loyal],['Fresh finds','New names in your current top 20',A.fresh,B.fresh]];
+ if(A.h!=null&&B.h!=null)R.push(['Most hours','Hours listened this year',A.h,B.h]);
+ let sa=0,sb=0;R.forEach(r=>{if(r[2]>r[3])sa++;else if(r[3]>r[2])sb++});
+ const verdict=sa==sb?`It's a draw, ${sa}–${sb}`:sa>sb?`You win ${sa}–${sb}`:`${esc(fr.n)} wins ${sb}–${sa}`;
+ const both=(a,b)=>Object.keys(a).filter(k=>k in b).sort((x,y)=>(a[y]+b[y])-(a[x]+b[x]));
+ const sA=both(A.W,B.W).slice(0,8),sG=both(A.G,B.G).slice(0,6),sT=[...A.T].filter(t=>B.T.has(t)).slice(0,5).map(t=>t.split('\u0001'));
+ const chips=l=>'<div class="chips">'+l.map(n=>`<span>${esc(n)}</span>`).join('')+'</div>';
+ return `<div class="vs">
+  <div class="vshead"><div class="pl"><i>${esc(ini(LS.get('yis-name')||'Y'))}</i><b>You</b></div><div class="mid"><strong>${match}%</strong><span>taste match</span></div><div class="pl r"><i>${esc(ini(fr.n))}</i><b>${esc(fr.n)}</b></div></div>
+  <p class="verdict">${verdict}</p>
+  <ol class="rounds">${R.map(r=>{const mx=Math.max(r[2],r[3],1);return `<li><div class="rl"><b>${r[0]}</b><span>${r[1]}</span></div><div class="duel"><span class="${r[2]>r[3]?'win':''}"><i style="width:${(r[2]/mx*100).toFixed(1)}%"></i><em>${r[2]} you</em></span><span class="${r[3]>r[2]?'win':''}"><i style="width:${(r[3]/mx*100).toFixed(1)}%"></i><em>${r[3]} them</em></span></div></li>`}).join('')}</ol>
+  <div class="grid3">
+   <div class="col"><h3>You both love</h3>${sA.length?chips(sA):'<p class="note">No shared artists yet. Time to swap playlists.</p>'}${sG.length?'<h3 style="margin-top:18px">Shared genres</h3>'+chips(sG):''}</div>
+   <div class="col"><h3>Songs you share</h3>${sT.length?'<ol>'+rows(sT)+'</ol>':'<p class="note">None of your top songs overlap.</p>'}</div>
+   <div class="col"><h3>${esc(fr.n)} is into right now</h3><ol>${rows(fr.r.s.t.slice(0,5))}</ol></div>
+  </div>
+  <p class="note">Snapshot from ${new Date(fr.d).toLocaleDateString()}. Ask ${esc(fr.n)} for a fresh link to update it.</p></div>`;
+}
+$('sform').addEventListener('submit',async e=>{e.preventDefault();if(!NOW)return;
+ const n=$('sname').value.trim().slice(0,24)||'A friend';LS.set('yis-name',n);
+ try{const url=REDIR+'#s='+await enc(snap(n));$('slink').textContent=url;$('sout').hidden=false;$('sshare').hidden=!navigator.share;$('sout').dataset.u=url}catch(err){$('snote').textContent='Could not make the link: '+err.message}});
+$('scopy').addEventListener('click',()=>{navigator.clipboard.writeText($('sout').dataset.u).then(()=>{$('scopy').textContent='Copied'},()=>{$('snote').textContent='Copy did not work. Select the link and copy it by hand.'})});
+$('sshare').addEventListener('click',()=>{navigator.share({title:'Battle my Spotify taste',text:'Battle my Spotify taste on Year in sound',url:$('sout').dataset.u}).catch(()=>{})});
+$('flist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id=='fdel'){saveFriends(friends().filter(f=>f.id!=SEL));SEL=null;LS.del('yis-sel')}else{SEL=b.dataset.id;LS.set('yis-sel',SEL)}renderFriends()});
+$('battle').addEventListener('click',e=>{if(e.target.closest('[data-go=conn]'))login()});
+async function readShare(){
+ if(!location.hash.startsWith('#s='))return;
+ const t=location.hash.slice(3);history.replaceState(null,'',REDIR);
+ try{const o=await dec(t);if(!okSnap(o))throw new Error('bad');
+  if(o.id==myId()){$('snote').textContent='That is your own link. Send it to a friend.';return}
+  const F=friends().filter(f=>f.id!=o.id);F.push(o);saveFriends(F);SEL=o.id;LS.set('yis-sel',SEL);
+  renderFriends();$('friends').scrollIntoView();
+ }catch(e){$('snote').textContent='That battle link looks broken. Ask your friend to send it again.'}
+}
+addEventListener('hashchange',readShare);
 function renderNow(){
+ renderFriends();
  const on=!!NOW;$('now').hidden=!on;$('conn').textContent=on?'Refresh':'Connect Spotify';$('disc').hidden=!LS.get('yis-tok');$('conn2').textContent=LS.get('yis-tok')?'Refresh from Spotify':'Connect Spotify';
  if(!on)return;
  const N=NOW[range];
@@ -675,7 +799,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWo
   history.replaceState(null,'',REDIR);
   try{await tokenReq({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIR,client_id:CID(),code_verifier:LS.get('yis-ver')})}catch(e){$('cstatus').textContent=e.message}
  }else if(q.get('error')){history.replaceState(null,'',REDIR);$('cstatus').textContent='Spotify sign-in was cancelled.'}
- assemble();renderNow();
+ assemble();renderNow();await readShare();
  if(LS.get('yis-tok')){try{await sync();assemble()}catch(e){$('cstatus').textContent=e.message}}
 })();
 }
