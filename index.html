@@ -191,6 +191,11 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .src li{padding:3px 0;color:var(--t1)}
 .src li b{color:#fff}
 @media(max-width:900px){.src{grid-template-columns:minmax(0,1fr)}}
+#card{border:0;border-radius:24px;padding:16px;background:var(--deep);color:#fff;max-width:min(420px,94vw);max-height:96vh;overflow:auto}
+#card::backdrop{background:rgba(0,0,0,.6)}
+#card img{display:block;width:100%;height:auto;border-radius:14px;aspect-ratio:9/16}
+#card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}#card .note{color:var(--t2);margin:10px 0 0;font-size:14px}
+.sharebtn{font-size:14px;min-height:40px;padding:0 16px}
 </style>
 </head>
 <body>
@@ -215,14 +220,14 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
    <div class="figs" id="figs"></div>
   </div>
   <svg id="stream" role="img" aria-label="Listening by month"></svg>
-  <div class="foot"><p class="note" id="srcnote">Sample data from invented artists. Load your own export below to see yours.</p><a class="cue" href="#after">See more</a></div>
+  <div class="foot"><p class="note" id="srcnote">Sample data from invented artists. Load your own export below to see yours.</p><span style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button type="button" class="sharebtn" data-card="year">Share my year</button><a class="cue" href="#after">See more</a></span></div>
  </div>
 </header>
 <div id="after"></div>
 
 <section class="band now" id="now" hidden>
  <div class="wrap">
-  <div class="nh"><h2>What you're into right now</h2>
+  <div class="nh"><h2>What you're into right now <button type="button" class="sharebtn" data-card="now" style="vertical-align:middle">Share</button></h2>
    <div class="tabs" role="tablist" id="tabs">
     <button type="button" role="tab" data-r="short_term" aria-selected="true">4 weeks</button>
     <button type="button" role="tab" data-r="medium_term" aria-selected="false">6 months</button>
@@ -256,7 +261,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
   <div class="wrap">
    <h2>Month by month</h2>
    <div class="months" id="months"></div>
-   <div class="mhead"><h2 id="mname"></h2><p id="msum"></p></div>
+   <div class="mhead"><h2 id="mname"></h2><p id="msum"></p><button type="button" class="sharebtn" data-card="month">Share this month</button></div>
    <div class="grid3">
     <div class="col"><h3>Top artists</h3><ol id="mart"></ol></div>
     <div class="col"><h3>Top tracks</h3><ol id="mtrk"></ol></div>
@@ -339,6 +344,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 </main>
 
 <div id="tip" role="tooltip"></div>
+<dialog id="card" aria-label="Share card"><img id="cardimg" alt="Your share card"><div class="row"><button type="button" class="btn fill" id="cshare" hidden>Share</button><button type="button" id="csave">Download image</button><button type="button" id="cclose">Close</button></div><p class="note">Post it to your story or send it to a friend.</p></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 {
@@ -968,10 +974,11 @@ function battleHTML(fr){
  const verdict=sa==sb?`It's a draw, ${sa}–${sb}`:sa>sb?`You win ${sa}–${sb}`:`${esc(fr.n)} wins ${sb}–${sa}`;
  const both=(a,b)=>Object.keys(a).filter(k=>k in b).sort((x,y)=>(a[y]+b[y])-(a[x]+b[x]));
  const sA=both(A.W,B.W).slice(0,8),sG=both(A.G,B.G).slice(0,6),sT=[...A.T].filter(t=>B.T.has(t)).slice(0,5).map(t=>t.split('\u0001'));
+ BT={kick:'Taste battle',battle:{me:LS.get('yis-name')||'You',them:fr.n,match,verdict:sa==sb?`Draw, ${sa}–${sb}`:sa>sb?`${LS.get('yis-name')||'You'} win${LS.get('yis-name')?'s':''} ${sa}–${sb}`:`${fr.n} wins ${sb}–${sa}`,rounds:R,both:sA.slice(0,6)},file:'year-in-sound-battle'};
  const chips=l=>'<div class="chips">'+l.map(n=>`<span>${esc(n)}</span>`).join('')+'</div>';
  return `<div class="vs">
   <div class="vshead"><div class="pl"><i>${esc(ini(LS.get('yis-name')||'Y'))}</i><div><b>You</b>${badge(fromPlays()?D.src:'spotify')}</div></div><div class="mid"><strong>${match}%</strong><span>taste match</span></div><div class="pl r"><i>${esc(ini(fr.n))}</i><div><b>${esc(fr.n)}</b>${badge(fr.src)}</div></div></div>
-  <p class="verdict">${verdict}</p>
+  <p class="verdict">${verdict}</p><p style="text-align:center;margin:0 0 8px"><button type="button" class="sharebtn" data-card="battle">Share result</button></p>
   <ol class="rounds">${R.map(r=>{const mx=Math.max(r[2],r[3],1);return `<li><div class="rl"><b>${r[0]}</b><span>${r[1]}</span></div><div class="duel"><span class="${r[2]>r[3]?'win':''}"><i style="width:${(r[2]/mx*100).toFixed(1)}%"></i><em>${r[2]} you</em></span><span class="${r[3]>r[2]?'win':''}"><i style="width:${(r[3]/mx*100).toFixed(1)}%"></i><em>${r[3]} them</em></span></div></li>`}).join('')}</ol>
   <div class="grid3">
    <div class="col"><h3>You both love</h3>${sA.length?chips(sA):'<p class="note">No shared artists yet. Time to swap playlists.</p>'}${sG.length?'<h3 style="margin-top:18px">Shared genres</h3>'+chips(sG):''}</div>
@@ -1041,6 +1048,85 @@ $('conn').addEventListener('click',()=>{if(LS.get('yis-tok'))sync().then(()=>{as
 $('cform').addEventListener('submit',e=>{e.preventDefault();const v=$('cid').value.trim();if(!v){LS.del('yis-cid');LS.del('yis-tok');login();return}if(!/^[0-9a-f]{32}$/i.test(v)){$('cstatus').textContent='That does not look like a Client ID. It is 32 letters and numbers.';return}LS.set('yis-cid',v);login()});
 $('disc').addEventListener('click',async()=>{LS.del('yis-tok');NOW=null;await kvSet('now',null);renderNow();assemble();$('cstatus').textContent='Disconnected. Your saved plays stay in this browser.'});
 $('copyr').addEventListener('click',()=>{navigator.clipboard.writeText(REDIR).then(()=>{$('copyr').textContent='Copied'},()=>{})});
+
+/* ---------- share cards ---------- */
+let CARD=null;
+function cardData(kind){
+ const L=D.plays.filter(p=>p.y==year);
+ if(kind=='now'||(kind=='year'&&THIN&&NOW)){
+  const r=kind=='now'?range:'long_term',N=NOW[r];
+  const sc={};N.a.forEach((a,i)=>gOf(a).forEach(g=>sc[g]=(sc[g]||0)+(50-i)));
+  return {kick:kind=='now'?'Into right now · '+{short_term:'last 4 weeks',medium_term:'last 6 months',long_term:'past year'}[r]:'My year so far',
+   big:N.a[0]?N.a[0].name:'–',bigL:'top artist',
+   lists:[['Top artists',N.a.slice(1,6).map(a=>[a.name,gOf(a).slice(0,2).join(', ')])],['Top songs',N.t.slice(0,5).map(t=>[t.name,t.artists.map(a=>a.name).join(', ')])]],
+   chips:Object.entries(sc).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0]),file:'year-in-sound-'+(kind=='now'?r:'year')};
+ }
+ const P=kind=='month'?L.filter(p=>p.m==month):L;
+ const T=top(P,p=>p.tr+'\u0001'+p.ar,5),A=top(P,p=>p.ar,5),Gs=hasG()?top(P,p=>p.g,5).map(o=>o.k):[];
+ return {kick:kind=='month'?`My ${MON[month]} ${year}`:`My ${year} in sound`,big:fmtH(sum(P)),bigL:'hours of music · '+P.filter(p=>!p.sk).length.toLocaleString()+' plays',
+  lists:[['Top artists',A.map(o=>[o.k,fmtH(o.ms)+' h'])],['Top songs',T.map(o=>[o.p.tr,o.p.ar+' · '+o.n+' plays'])]],chips:Gs,
+  file:'year-in-sound-'+(kind=='month'?MON[month].toLowerCase()+'-':'')+year};
+}
+let BT=null;
+async function drawCard(c){
+ const W=1080,H=1920,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ try{await Promise.all(['800 100px Archivo','600 40px Inter','400 40px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
+ const cs=getComputedStyle(document.documentElement),v=k=>cs.getPropertyValue(k).trim();
+ const co=v('--co')||'#0b4d36',deep=v('--deep')||'#062419',t1=v('--t1')||'#d3eadf',t2=v('--t2')||'#a9d4c2',lime=v('--lime')||'#d4ff3f';
+ const AR=s=>`800 ${s}px Archivo, Inter, sans-serif`,IN=(w,s)=>`${w} ${s}px Inter, sans-serif`;
+ if('fontStretch' in x)x.fontStretch='semi-expanded';
+ const fit=(t,max)=>{t=String(t);if(x.measureText(t).width<=max)return t;while(t.length>1&&x.measureText(t+'…').width>max)t=t.slice(0,-1);return t.trimEnd()+'…'};
+ const txt=(t,X,Y,font,col,max,al)=>{x.font=font;x.fillStyle=col;x.textAlign=al||'left';x.fillText(fit(t,max||W-160),X,Y)};
+ x.fillStyle=co;x.fillRect(0,0,W,H);
+ // ribbons
+ const cols=LAYER.slice(0,5);
+ cols.forEach((col,i)=>{x.beginPath();const y0=1700+i*26;x.moveTo(0,y0);for(let X=0;X<=W;X+=20)x.lineTo(X,y0+Math.sin(X/170+i*1.3)*26+Math.cos(X/310+i)*14);x.lineTo(W,H);x.lineTo(0,H);x.closePath();x.globalAlpha=.9;x.fillStyle=col;x.fill()});
+ x.globalAlpha=1;x.fillStyle=deep;x.beginPath();x.moveTo(0,1820);for(let X=0;X<=W;X+=20)x.lineTo(X,1820+Math.sin(X/200)*12);x.lineTo(W,H);x.lineTo(0,H);x.fill();
+ x.beginPath();x.arc(W-60,90,230,0,7);x.fillStyle=lime;x.globalAlpha=.16;x.fill();x.globalAlpha=1;
+ x.beginPath();x.arc(98,112,16,0,7);x.fillStyle=lime;x.fill();
+ txt('Year in sound',128,124,IN(600,34),'#fff');
+ const M=80;let y=250;
+ txt(c.kick.toUpperCase(),M,y,IN(700,38),lime);
+ if(c.battle){
+  const b=c.battle;y+=130;
+  txt(b.me,M,y,AR(84),'#fff',W-2*M);y+=70;txt('vs',M,y,IN(600,40),t2);y+=100;txt(b.them,M,y,AR(84),'#fff',W-2*M);
+  y+=260;txt(b.match+'%',M,y,AR(250),lime,W-2*M);y+=66;txt('taste match',M,y,IN(500,44),t1);
+  y+=110;txt(b.verdict,M,y,AR(60),'#fff');y+=40;
+  b.rounds.slice(0,5).forEach(r=>{y+=78;txt(r[0],M,y,IN(600,38),t1,560);x.font=AR(46);x.textAlign='right';
+   x.fillStyle=r[3]>r[2]?lime:'#fff';const a=String(r[2]),bb=String(r[3]);x.fillText(bb,W-M,y);const wb=x.measureText(bb).width;
+   x.font=IN(500,36);x.fillStyle=t2;x.fillText(' vs ',W-M-wb,y);const wv=x.measureText(' vs ').width;x.font=AR(46);x.fillStyle=r[2]>r[3]?lime:'#fff';x.fillText(a,W-M-wb-wv,y);x.textAlign='left'});
+  if(b.both.length){y+=110;txt('You both love',M,y,IN(700,36),lime);y+=24;y=chips(x,b.both,M,y,W,AR)}
+ }else{
+  y+=190;txt(c.big,M,y,AR(c.big.length>9?110:180),'#fff',W-2*M);y+=60;txt(c.bigL,M,y,IN(500,38),t1);
+  c.lists.forEach(([h,items],li)=>{if(!items.length)return;y+=96;txt(h,M,y,IN(700,34),lime);y+=4;
+   items.forEach((it,i)=>{y+=li?84:70;txt(String(i+1),M,y,AR(40),t2);
+    if(li){txt(it[0],M+64,y,AR(44),'#fff',W-2*M-64);if(it[1])txt(it[1],M+64,y+38,IN(400,29),t1,W-2*M-64);y+=12}
+    else{x.font=IN(500,32);const w=it[1]?x.measureText(it[1]).width+24:0;txt(it[0],M+64,y,AR(44),'#fff',W-2*M-64-w);if(it[1])txt(it[1],W-M,y,IN(500,32),t2,w,'right')}})});
+  if(c.chips.length){y+=50;y=chips(x,c.chips.slice(0,5),M,y,W,AR)}
+ }
+ txt('mykyta-hura.github.io/year-in-sound',W/2,1880,IN(600,30),'#fff',W-160,'center');
+ return cv;
+}
+function chips(x,list,M,y,W,AR){
+ let X=M;y+=20;x.font='600 34px Inter, sans-serif';
+ list.forEach((g,i)=>{const t=g.length>22?g.slice(0,21)+'…':g,w=x.measureText(t).width+48;if(X+w>W-M){X=M;y+=76}
+  if(y>1600)return;x.fillStyle=LAYER[i%LAYER.length];x.beginPath();x.roundRect(X,y,w,60,30);x.fill();x.fillStyle='#111';x.textAlign='left';x.fillText(t,X+24,y+42);X+=w+14});
+ return y+60;
+}
+async function openCard(kind){
+ const c=kind=='battle'?BT:cardData(kind);if(!c)return;
+ const cv=await drawCard(c),blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+ CARD={blob,name:c.file+'.png'};const d=$('card');
+ if(d.dataset.u)URL.revokeObjectURL(d.dataset.u);d.dataset.u=URL.createObjectURL(blob);$('cardimg').src=d.dataset.u;
+ const f=new File([blob],CARD.name,{type:'image/png'});$('cshare').hidden=!(navigator.canShare&&navigator.canShare({files:[f]}));
+ d.showModal?d.showModal():d.setAttribute('open','');
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-card]');if(b){e.preventDefault();openCard(b.dataset.card).catch(err=>alertMsg('Could not make the card: '+err.message))}});
+const alertMsg=m=>{const al=$('alert');al.hidden=false;al.innerHTML=`<b>Something went wrong</b><p>${esc(m)}</p><div class="row"><button type="button" id="aclose">Close</button></div>`};
+$('cshare').addEventListener('click',()=>{const f=new File([CARD.blob],CARD.name,{type:'image/png'});navigator.share({files:[f],title:'Year in sound'}).catch(()=>{})});
+$('csave').addEventListener('click',()=>{const a=document.createElement('a');a.href=$('card').dataset.u;a.download=CARD.name;document.body.append(a);a.click();a.remove()});
+$('cclose').addEventListener('click',()=>$('card').close?$('card').close():$('card').removeAttribute('open'));
+$('card').addEventListener('click',e=>{if(e.target===$('card'))$('cclose').click()});
 
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{
