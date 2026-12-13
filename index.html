@@ -34,7 +34,7 @@ select option{color:#111}
 .top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
 .lede{font-size:18px;margin:14px 0 0;max-width:46ch;color:#d3eadf}
 .figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px}
-.fig b{display:block;font:800 clamp(28px,3.6vw,42px)/1 Archivo,sans-serif;font-stretch:112%}
+.fig b{display:block;font:800 clamp(24px,3.2vw,40px)/1.05 Archivo,sans-serif;font-stretch:112%;overflow-wrap:anywhere}
 .fig span{font-size:14px;color:#d3eadf}
 .fig.acc b{color:var(--lime)}
 #stream{display:block;width:100%;height:clamp(220px,36vh,380px);margin-top:clamp(20px,3vw,40px)}
@@ -366,24 +366,41 @@ function genres(el,list,m){
 }
 
 /* ---------- stream chart ---------- */
+let THIN=false;
+function rangeScores(byGenre){
+ const cols=['long_term','medium_term','short_term'];
+ return cols.map(c=>{const sc={};NOW[c].a.forEach((a,i)=>(byGenre?(a.genres||[]):[a.name]).forEach(g=>sc[g]=(sc[g]||0)+(50-i)));const t=Object.values(sc).reduce((x,y)=>x+y,0)||1;for(const g in sc)sc[g]/=t;return sc});
+}
 function drawStream(){
  const svg=$('stream'),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
- const list=D.plays.filter(p=>p.y==year);
- const byG=hasG();
- const keys=top(list,p=>byG?p.g:p.ar,6).map(o=>o.k);if(byG){GC={};top(list,p=>p.g,6).forEach((o,i)=>GC[o.k]=LAYER[i])}
- const V=keys.map(k=>MON.map((_,m)=>list.reduce((a,p)=>a+((p.m==m&&(byG?p.g:p.ar)==k)?p.ms:0),0)));
- const T=MON.map((_,m)=>V.reduce((a,v)=>a+v[m],0));
- const mx=Math.max(...T,1);
- const padB=26,h=H-padB,x=m=>W*(m+.5)/12,sc=v=>v/mx*h*.94;
- const base=MON.map((_,m)=>h/2-sc(T[m])/2);
+ let keys,V,LAB,F,byG,lab;
+ if(THIN){
+  byG=['long_term','medium_term','short_term'].some(c=>NOW[c].a.some(a=>a.genres&&a.genres.length));
+  const S=rangeScores(byG),tot={};S.forEach(sc=>{for(const g in sc)tot[g]=(tot[g]||0)+sc[g]});
+  keys=Object.entries(tot).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0]);
+  V=keys.map(k=>S.map(sc=>sc[k]||0));LAB=['Past year','Past 6 months','Past 4 weeks'];F=byG?'ng':'na';
+  if(byG){GC={};keys.forEach((k,i)=>GC[k]=LAYER[i])}
+  lab=(byG?'Top genres':'Top artists')+' over the past year, 6 months and 4 weeks: ';
+ }else{
+  const list=D.plays.filter(p=>p.y==year);
+  byG=hasG();
+  keys=top(list,p=>byG?p.g:p.ar,6).map(o=>o.k);if(byG){GC={};top(list,p=>p.g,6).forEach((o,i)=>GC[o.k]=LAYER[i])}
+  V=keys.map(k=>MON.map((_,m)=>list.reduce((a,p)=>a+((p.m==m&&(byG?p.g:p.ar)==k)?p.ms:0),0)));
+  LAB=MON.map(n=>n.slice(0,3));F=byG?'g':'ar';lab=(byG?'Top genres':'Top artists')+' by month in '+year+': ';
+ }
+ const n=LAB.length,I=[...Array(n).keys()];
+ const T=I.map(m=>V.reduce((a,v)=>a+v[m],0));
+ const mx=Math.max(...T,1e-9);
+ const padB=26,h=H-padB,x=m=>W*(m+.5)/n,sc=v=>v/mx*h*.94;
+ const base=I.map(m=>h/2-sc(T[m])/2);
  const lo=[],hi=[];let acc=base.slice();
  V.forEach((v,i)=>{lo[i]=acc.slice();acc=acc.map((a,m)=>a+sc(v[m]));hi[i]=acc.slice()});
  const curve=pts=>{let d='';for(let i=0;i<pts.length;i++){const[p0,p1]=[pts[i-1]||pts[i],pts[i]];if(!i){d+=`M${p1[0]},${p1[1]}`;continue}const cx=(p0[0]+p1[0])/2;d+=`C${cx},${p0[1]} ${cx},${p1[1]} ${p1[0]},${p1[1]}`}return d};
  let out='';
  V.forEach((v,i)=>{
-  const top_=MON.map((_,m)=>[x(m),hi[i][m]]),bot=MON.map((_,m)=>[x(m),lo[i][m]]).reverse();
-  const edge=[[0,top_[0][1]],...top_,[W,top_[11][1]]],edgeB=[[W,bot[0][1]],...bot,[0,bot[11][1]]];
-  out+=`<path d="${curve(edge)}L${curve(edgeB).slice(1)}Z" fill="${byG?gcol(keys[i]):LAYER[i]}" data-f="${byG?'g':'ar'}" data-v="${esc(keys[i])}" data-s="1"></path>`;
+  const top_=I.map(m=>[x(m),hi[i][m]]),bot=I.map(m=>[x(m),lo[i][m]]).reverse();
+  const edge=[[0,top_[0][1]],...top_,[W,top_[n-1][1]]],edgeB=[[W,bot[0][1]],...bot,[0,bot[n-1][1]]];
+  out+=`<path d="${curve(edge)}L${curve(edgeB).slice(1)}Z" fill="${byG?gcol(keys[i]):LAYER[i]}" data-f="${F}" data-v="${esc(keys[i])}"${THIN?'':' data-s="1"'}></path>`;
  });
  V.forEach((v,i)=>{
   let bm=0;v.forEach((a,m)=>{if(sc(a)>sc(v[bm]))bm=m});
@@ -391,10 +408,10 @@ function drawStream(){
   const cx=Math.min(Math.max(x(bm),60),W-60);
   out+=`<text x="${cx}" y="${(lo[i][bm]+hi[i][bm])/2+4.5}" text-anchor="middle" pointer-events="none">${esc(keys[i])}</text>`;
  });
- const step=W<520?2:1;
- MON.forEach((n,m)=>{if(m%step==0)out+=`<text class="ax" x="${x(m)}" y="${H-6}" text-anchor="middle">${n.slice(0,3)}</text>`});
+ const step=W<520&&n>6?2:1;
+ LAB.forEach((t,m)=>{if(m%step==0)out+=`<text class="ax" x="${x(m)}" y="${H-6}" text-anchor="middle">${esc(t)}</text>`});
  svg.innerHTML=out;
- svg.setAttribute('aria-label',(byG?'Top genres':'Top artists')+' by month in '+year+': '+keys.join(', '));
+ svg.setAttribute('aria-label',lab+keys.join(', '));
 }
 const streamObs=new ResizeObserver(drawStream);streamObs.observe($('stream'));
 
@@ -423,6 +440,7 @@ function render(){
   ['',trks.toLocaleString(),'Different tracks'],
  ].map(f=>`<div class="fig ${f[0]}"><b>${f[1]}</b><span>${f[2]}</span></div>`).join('');
  $('srcnote').textContent=(D.sample?'Sample data from invented artists. Load your own export below to see yours. ':'Your Spotify export. ')+'The ribbons show your top '+(hasG()?'genres':'artists')+' month by month; thicker means more listening.';
+ if(THIN)thinHero();
  drawStream();
 
  const mx=Math.max(...mMs,1);
@@ -599,14 +617,29 @@ async function fillGenres(st){
  }
  await kvSet('genres',G);await kvSet('aid',AID);
 }
+function thinHero(){
+ const Y=NOW.long_term,S=NOW.short_term,a=Y.a[0],t=Y.t[0];
+ const gs=rangeScores(true),g=Object.entries(gs[0]).sort((x,y)=>y[1]-x[1]).map(x=>x[0]);
+ const gNow=Object.entries(gs[2]).sort((x,y)=>y[1]-x[1]).map(x=>x[0])[0];
+ $('title').textContent=a?`${a.name} owned your year`:'Your year in sound';
+ $('lede').textContent=(g.length?`You lived in ${g.slice(0,3).join(', ')}`:'Here are your top picks')+(gNow&&gNow!==g[0]?`, and lately it's been more ${gNow}.`:'.')+' The ribbons show how your taste moved from the past year to the last 4 weeks.';
+ $('figs').innerHTML=[
+  ['acc',a?esc(a.name):'–','Top artist of the past year'],
+  ['',t?esc(t.name):'–','Top song of the past year'],
+  ['',S.a[0]?esc(S.a[0].name):'–','On top in the last 4 weeks'],
+  ['',g.length?esc(g[0]):'–','Top genre of the past year'],
+ ].map(f=>`<div class="fig ${f[0]}"><b>${f[1]}</b><span>${f[2]}</span></div>`).join('');
+ $('srcnote').textContent=`Live from your Spotify top lists. Months and weeks below use the ${LOG.length} plays saved since you connected, and fill in fully when your Spotify export arrives.`;
+}
 function assemble(){
  const base=EXP||[];const last=base.length?base[base.length-1].t:0;
  const plays=[...base,...LOG.filter(p=>p.t>last)].map(p=>({t:p.t,ms:p.ms,tr:p.tr,ar:p.ar,sk:p.sk}));
  D=plays.length?{plays,genres:G,sample:false}:sample();
+ THIN=!!NOW&&!EXP&&(!plays.length||plays[plays.length-1].t-plays[0].t<60*864e5);
  if(plays.length&&!Object.values(G).some(g=>g&&g.length))D.genres={};
  $('reset').hidden=!EXP;
  prep();year=null;month=null;render();
- if(!D.sample&&!EXP)$('srcnote').textContent='Built from the plays this app has saved since you connected. Your full history arrives with the Spotify export.';
+ if(!THIN&&!D.sample&&!EXP)$('srcnote').textContent='Built from the plays this app has saved since you connected. Your full history arrives with the Spotify export.';
 }
 const img=(im,round)=>{const u=im&&im.length?(im.find(x=>x.width&&x.width<=320)||im[0]).url:'';return u?`<img src="${esc(u)}" alt="" width="44" height="44" loading="lazy"${round?' class="r"':''}>`:'<span class="ph"></span>'};
 function renderNow(){
@@ -624,7 +657,7 @@ function renderNow(){
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;range=b.dataset.r;renderNow()});
 $('conn').addEventListener('click',()=>{if(LS.get('yis-tok'))sync().then(assemble).catch(e=>$('cstatus').textContent=e.message);else login()});
 $('cform').addEventListener('submit',e=>{e.preventDefault();const v=$('cid').value.trim();if(!/^[0-9a-f]{32}$/i.test(v)){$('cstatus').textContent='That does not look like a Client ID. It is 32 letters and numbers.';return}LS.set('yis-cid',v);login()});
-$('disc').addEventListener('click',async()=>{LS.del('yis-tok');NOW=null;await kvSet('now',null);renderNow();$('cstatus').textContent='Disconnected. Your saved plays stay in this browser.'});
+$('disc').addEventListener('click',async()=>{LS.del('yis-tok');NOW=null;await kvSet('now',null);renderNow();assemble();$('cstatus').textContent='Disconnected. Your saved plays stay in this browser.'});
 $('copyr').addEventListener('click',()=>{navigator.clipboard.writeText(REDIR).then(()=>{$('copyr').textContent='Copied'},()=>{})});
 
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
