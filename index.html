@@ -217,6 +217,14 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;background:#111;color:#fff;border-radius:16px;padding:12px 44px 12px 18px;max-width:min(560px,92vw);box-shadow:0 8px 30px rgba(0,0,0,.35);line-height:1.4}
 #toast a{color:var(--lime)}#toast button:not(.x){margin-left:8px;min-height:36px;padding:0 14px;font-size:14px;color:#fff;border-color:#fff}
 #toast .x{position:absolute;right:6px;top:6px;border:0;background:none;color:#fff;min-height:32px;width:32px;padding:0;font-size:20px}
+#welcome{background:var(--deep);border-radius:22px;padding:18px 20px;margin:0 0 22px;max-width:760px;display:grid;gap:8px}
+#welcome b{font:800 clamp(18px,2.2vw,22px)/1.25 Archivo,sans-serif;font-stretch:112%}
+#welcome ol{margin:0;padding-left:20px;list-style:decimal;color:var(--t1)}#welcome li{padding:2px 0}#welcome a:not(.btn){color:var(--lime)}
+#welcome .row{display:flex;gap:8px;flex-wrap:wrap}#welcome label.btn{display:inline-flex;align-items:center}
+#welcome .wnote{margin:0;font-size:14px;color:var(--t2)}
+.sitefoot{padding-block:28px;font-size:14px;color:var(--soft);border-top:1px solid var(--line)}
+.sitefoot .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
+.sitefoot nav{display:flex;gap:16px;flex-wrap:wrap}.sitefoot a{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -233,6 +241,12 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
    </div>
   </nav>
   <div id="alert" role="alert" hidden></div>
+  <div id="welcome" hidden>
+   <b>This is a demo with invented artists. See your own in two steps.</b>
+   <ol><li>Download your listening history from Spotify, YouTube Music or Apple Music. <a href="#load">How to get it</a></li><li>Drop the file here. No account needed, and nothing is uploaded: it stays on your device.</li></ol>
+   <div class="row"><label class="btn fill" for="file">I have my file</label><a class="btn" href="#load">Show me how</a></div>
+   <p class="wnote">Spotify sign-in is for invited friends only for now.</p>
+  </div>
   <div class="top">
    <div>
     <h1 id="title">Your year in sound</h1>
@@ -337,8 +351,8 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
    <div class="src">
     <section><h3><i style="background:#1ed760"></i>Spotify</h3><ol>
      <li>Open <a href="https://www.spotify.com/account/privacy/">spotify.com/account/privacy</a>.</li>
-     <li>Tick <b>Extended streaming history</b> and press <b>Request data</b>.</li>
-     <li>Confirm the email. The download arrives within 30 days, often sooner.</li></ol></section>
+     <li>Fastest: tick <b>Account data</b> and press <b>Request data</b>. It covers your last year and usually arrives within 5 days.</li>
+     <li>For every song you ever played, tick <b>Extended streaming history</b> too. That one can take up to 30 days. Confirm the email Spotify sends.</li></ol></section>
     <section><h3><i style="background:#ff0033"></i>YouTube Music</h3><ol>
      <li>Open <a href="https://takeout.google.com/">takeout.google.com</a> and press <b>Deselect all</b>.</li>
      <li>Tick <b>YouTube and YouTube Music</b>. Under <b>All YouTube data included</b> keep only <b>history</b>, and under <b>Multiple formats</b> set history to <b>JSON</b>.</li>
@@ -385,6 +399,8 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
   </div>
  </section>
 </main>
+<footer class="band sitefoot"><div class="wrap"><span>Year in sound is free and keeps your data on your device. Not affiliated with Spotify, YouTube or Apple.</span>
+<nav><a href="privacy.html">Privacy</a><a id="tiplink" href="#" target="_blank" rel="noopener" hidden>Support the app</a><a href="https://github.com/Mykyta-Hura/year-in-sound">Source code</a></nav></div></footer>
 
 <div id="tip" role="tooltip"></div>
 <div id="toast" role="status" hidden></div>
@@ -393,6 +409,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 <script>
 {
 const $=s=>document.getElementById(s);
+const TIP_URL='';/* Ko-fi or Buy Me a Coffee link; the Support link shows once this is set */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DAY=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -929,6 +946,7 @@ function assemble(){
  if(plays.length&&!Object.values(G).some(g=>g&&g.length))D.genres={};
  $('reset').hidden=!EXP;
  prep();year=null;month=null;render();renderFriends();
+ $('welcome').hidden=!D.sample;
  if(!THIN&&!D.sample&&!EXP)$('srcnote').textContent='Built from the plays this app has saved since you connected. Your full history arrives with the Spotify export.';
 }
 const img=(im,round)=>{const u=im&&im.length?(im.find(x=>x.width&&x.width<=320)||im[0]).url:'';return u?`<img src="${esc(u)}" alt="" width="44" height="44" loading="lazy"${round?' class="r"':''}>`:'<span class="ph"></span>'};
@@ -1294,6 +1312,7 @@ $('csave').addEventListener('click',()=>{const a=document.createElement('a');a.h
 $('cclose').addEventListener('click',()=>$('card').close?$('card').close():$('card').removeAttribute('open'));
 $('card').addEventListener('click',e=>{if(e.target===$('card'))$('cclose').click()});
 
+if(TIP_URL){$("tiplink").href=TIP_URL;$("tiplink").hidden=false}
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{
  $('ruri').textContent=REDIR;$('cid').value=LS.get('yis-cid')||'';

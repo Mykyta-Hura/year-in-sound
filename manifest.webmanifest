@@ -1,1 +1,28 @@
-{"name":"Year in sound","short_name":"Year in sound","description":"Your Spotify listening stats, all year round.","start_url":"./","scope":"./","display":"standalone","background_color":"#061c15","theme_color":"#0b4d36","icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{
+ "id": "./",
+ "name": "Year in sound",
+ "short_name": "Year in sound",
+ "description": "Your music stats all year round: top artists, songs and genres by month and week, listening calendar, badges, share cards and taste battles with friends. Works with Spotify, YouTube Music and Apple Music history files, and keeps your data on your device.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "lang": "en",
+ "dir": "ltr",
+ "categories": ["music", "entertainment", "lifestyle"],
+ "background_color": "#061c15",
+ "theme_color": "#0b4d36",
+ "icons": [
+  {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+ ],
+ "screenshots": [
+  {"src": "shots/wide-1.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "Your year in sound"},
+  {"src": "shots/wide-2.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "Month and week breakdown"},
+  {"src": "shots/wide-3.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "Listening calendar and badges"},
+  {"src": "shots/narrow-1.png", "sizes": "824x1830", "type": "image/png", "form_factor": "narrow", "label": "Your year in sound"},
+  {"src": "shots/narrow-2.png", "sizes": "824x1830", "type": "image/png", "form_factor": "narrow", "label": "Month and week breakdown"},
+  {"src": "shots/narrow-3.png", "sizes": "824x1830", "type": "image/png", "form_factor": "narrow", "label": "Listening calendar and badges"}
+ ]
+}
