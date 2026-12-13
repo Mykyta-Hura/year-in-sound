@@ -37,6 +37,14 @@ jobs:
           if [ -z "$ID" ]; then wrangler d1 create yis-tracker; ID=$(find_id); fi
           test -n "$ID"
           sed -i "s/__D1_ID__/$ID/" wrangler.toml
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain"
+          HAS=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);process.stdout.write(j.result&&j.result.subdomain||"")}catch(e){}})')
+          if [ -z "$HAS" ]; then
+            for NAME in mykyta-hura year-in-sound-mh "yis-$(date +%s)"; do
+              OK=$(curl -s -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data "{\"subdomain\":\"$NAME\"}" "$API" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(JSON.parse(s).success?"1":"")}catch(e){}})')
+              if [ "$OK" = "1" ]; then echo "Registered workers.dev subdomain $NAME"; break; fi
+            done
+          fi
           wrangler d1 execute yis-tracker --remote --file schema.sql
           wrangler deploy | tee deploy.log
           URL=$(grep -o 'https://[A-Za-z0-9.-]*\.workers\.dev' deploy.log | head -1)
