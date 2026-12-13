@@ -316,6 +316,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
     <h2>Connect your Spotify account</h2>
     <p style="max-width:62ch;color:#d3eadf">Sign in to see your top artists, tracks and genres right away. Each time you open the app it also saves your latest 50 plays, so your month and week views fill up from today. Nothing leaves your device: there is no server, and everything is kept in this browser only.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button type="button" class="btn fill" id="conn2">Connect Spotify</button><button type="button" id="disc" hidden>Disconnect</button></div>
+    <p style="max-width:62ch;color:var(--t2);font-size:14px;margin:10px 0 0">Connect only works for people the app owner has added. Not added? Drop your history file above instead: it needs no sign-in.</p>
     <div id="trk" class="trk" hidden>
      <h3>Save my plays in the background</h3>
      <p>Spotify only shares your last 50 plays, and only while the app is open. Switch this on and a small server checks every 30 minutes and saves what you played, so your months and weeks keep filling up even when the app is closed.</p>
@@ -1025,11 +1026,12 @@ $('conn2').addEventListener('click',()=>{LS.get('yis-tok')?$('conn').click():log
 function showErr(e){
  const m=e&&e.message||String(e);$('cstatus').textContent=m;const al=$('alert');al.hidden=false;
  if(e&&e.code==403){
-  al.innerHTML=`<b>Spotify hasn't let you in yet</b><p>This app is in Spotify's personal mode, so Spotify only allows people the app owner has added by email. Send them your Spotify email, then press Try again. You can still play the quiz and load your history file without signing in.</p><div class="row"><input id="aemail" type="email" placeholder="Your Spotify email" autocomplete="email" aria-label="Your Spotify email"><button type="button" id="acopy">Copy message</button><button type="button" id="aretry">Try again</button><button type="button" id="aclose">Close</button></div>`;
+  al.innerHTML=`<b>Spotify hasn't let you in yet</b><p>This app is in Spotify's personal mode, so Spotify only allows people the app owner has added by email. Send them your Spotify email, then press Try again. Or skip sign-in: drop your Spotify, YouTube Music or Apple Music history file and you get all your stats, battles and the quiz.</p><div class="row"><button type="button" class="btn fill" id="adrop">Use my history file instead</button></div><div class="row"><input id="aemail" type="email" placeholder="Your Spotify email" autocomplete="email" aria-label="Your Spotify email"><button type="button" id="acopy">Copy message</button><button type="button" id="aretry">Try again</button><button type="button" id="aclose">Close</button></div>`;
  }else al.innerHTML=`<b>Spotify sign-in didn't work</b><p>${esc(m)}</p><div class="row"><button type="button" id="aretry">Try again</button><button type="button" id="aclose">Close</button></div>`;
 }
 $('alert').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id=='aclose')$('alert').hidden=true;
+ if(b.id=='adrop'){$('alert').hidden=true;$('load').scrollIntoView({behavior:'smooth'})}
  if(b.id=='aretry'){$('alert').hidden=true;LS.del('yis-tok');login()}
  if(b.id=='acopy'){const em=($('aemail').value||'').trim();navigator.clipboard.writeText(`Hi! Please add me to Year in sound so I can connect Spotify. My Spotify email is ${em||'(your email here)'}. Add it in the Spotify developer dashboard, under your app's Users and Access.`).then(()=>{b.textContent='Copied'},()=>{})}
 });
