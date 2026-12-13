@@ -146,6 +146,20 @@ ol{list-style:none;margin:0;padding:0}
 .duel em{font-style:normal;font-weight:600;font-size:14px;color:var(--soft)}
 .duel .win em{color:var(--ink);font-weight:800}
 .vs .grid3{margin-top:28px}
+.quiz{background:var(--co);color:#fff;border-radius:24px;padding:clamp(18px,3vw,32px);margin-top:20px}
+.quiz .qn{font-size:14px;color:#a9d4c2}
+.quiz h3{font-size:clamp(22px,3vw,32px);margin:6px 0 18px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opts button{border-radius:16px;min-height:60px;flex-direction:column;align-items:flex-start;justify-content:center;text-align:start;padding:10px 16px;border-color:#2b7a5b;background:#0f5c40;line-height:1.25}
+.opts button small{display:block;color:#a9d4c2;font-weight:500}
+.opts button.ok{background:var(--lime);color:#111;border-color:var(--lime)}
+.opts button.ok small{color:#2d3a10}
+.opts button.no{background:#ff8a73;color:#2a0d07;border-color:#ff8a73}
+.opts button:disabled{cursor:default}
+.qfoot{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:16px}
+.qfoot b{font:800 18px Archivo,sans-serif}
+.qbig{font:800 clamp(48px,8vw,88px)/1 Archivo,sans-serif;font-stretch:112%;color:var(--lime)}
+@media(max-width:600px){.opts{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.rounds li{grid-template-columns:minmax(0,1fr)}.pl i{width:44px;height:44px;font-size:18px}}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 @media(max-width:900px){.top,.grid3,.two{grid-template-columns:minmax(0,1fr)}.months{grid-template-columns:repeat(6,minmax(0,1fr))}.facts{grid-template-columns:minmax(0,1fr)}}
@@ -726,11 +740,41 @@ function renderFriends(){
  const fr=F.find(f=>f.id==SEL);
  $('battle').innerHTML=fr?battleHTML(fr):'';
 }
+/* ---------- guess my top songs ---------- */
+let QZ=null;
+function rng(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
+function makeQuiz(fr,seed){
+ const r=rng(fr.id+fr.d+seed),sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ const n=fr.n,Q=[];
+ const q=(text,ans,pool,sub)=>{const seen=new Set([ans[0]]),d=sh(pool.filter(x=>!seen.has(x[0])&&seen.add(x[0]))).slice(0,3);if(d.length<2)return;Q.push({text,opts:sh([ans,...d]),ans:ans[0],sub})};
+ const T=k=>fr.r[k].t.map(t=>[t[0],t[1]]),A=k=>fr.r[k].a.map(a=>[a[0],(a[1]||[]).slice(0,2).join(', ')]);
+ if(fr.r.s.t[0])q(`What's ${n}'s number 1 song right now?`,T('s')[0],T('s').slice(1,10));
+ if(fr.r.s.a[0])q(`Who's ${n}'s number 1 artist right now?`,A('s')[0],A('s').slice(1,10));
+ if(fr.r.l.a[0])q(`Who was ${n}'s number 1 artist over the past year?`,A('l')[0],A('l').slice(1,10));
+ const g=Object.entries(feats(fr).G).sort((a,b)=>b[1]-a[1]).map(x=>[x[0],'']);
+ if(g.length>2)q(`Which genre does ${n} listen to most?`,g[0],g.slice(1,8).concat(['pop','hip hop','rock','r&b','edm','indie','latin'].map(x=>[x,''])));
+ if(fr.r.m.t[0])q(`Which song was ${n}'s number 1 over the past 6 months?`,T('m')[0],T('m').slice(1,10));
+ const inS=new Set(fr.r.s.a.map(a=>a[0]));
+ const outs=(NOW?NOW.short_term.a.map(a=>[a.name,'']):[]).concat(fr.r.l.a.map(a=>[a[0],''])).filter(a=>!inS.has(a[0]));
+ if(outs.length&&fr.r.s.a.length>=3){const odd=outs[Math.floor(r()*outs.length)];Q.push({text:`Which artist is NOT in ${n}'s top 20 right now?`,opts:sh([odd,...sh(A('s')).slice(0,3)]),ans:odd[0]})}
+ return {id:fr.id,i:0,score:0,picked:null,qs:Q};
+}
+function quizHTML(fr){
+ if(!QZ||QZ.id!==fr.id)QZ=makeQuiz(fr,'');
+ const z=QZ;if(!z.qs.length)return '';
+ if(z.i>=z.qs.length){const k=z.score,N=z.qs.length;
+  const line=k==N?`You know ${esc(fr.n)} better than Spotify does.`:k>=N*.6?`You know ${esc(fr.n)}'s taste pretty well.`:k>=N*.3?`Half right. Time to steal their playlists.`:`Do you two even talk about music?`;
+  return `<div class="quiz"><span class="qn">Guess ${esc(fr.n)}'s top songs</span><div class="qbig">${k}/${N}</div><h3>${line}</h3><div class="qfoot"><span></span><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-q="copy">Copy my score</button><button type="button" class="btn fill" data-q="again">Play again</button></div></div></div>`}
+ const Q=z.qs[z.i],done=z.picked!=null;
+ return `<div class="quiz"><span class="qn">Guess ${esc(fr.n)}'s top songs · question ${z.i+1} of ${z.qs.length}</span><h3>${esc(Q.text)}</h3>
+  <div class="opts">${Q.opts.map((o,j)=>`<button type="button" data-qa="${j}" ${done?'disabled':''} class="${done&&o[0]===Q.ans?'ok':done&&j===z.picked?'no':''}">${esc(o[0])}${o[1]?`<small>${esc(o[1])}</small>`:''}</button>`).join('')}</div>
+  <div class="qfoot"><b>${z.score} correct so far</b>${done?`<button type="button" class="btn fill" data-q="next">${z.i+1<z.qs.length?'Next question':'See my score'}</button>`:'<span></span>'}</div></div>`;
+}
 function rows(list){return list.map((x,i)=>`<li class="tr"><em>${i+1}</em><div><strong>${esc(x[0])}</strong><span>${esc(x[1])}</span></div><small></small></li>`).join('')}
 function battleHTML(fr){
  if(!NOW)return `<div class="vs"><div class="vshead"><div class="pl"><i>${esc(ini(fr.n))}</i><b>${esc(fr.n)}</b></div><div></div><div></div></div>
   <div class="grid3"><div class="col"><h3>Their top artists</h3><ol>${rows(fr.r.s.a.slice(0,5).map(a=>[a[0],(a[1]||[]).slice(0,2).join(', ')]))}</ol></div><div class="col"><h3>Their top songs</h3><ol>${rows(fr.r.s.t.slice(0,5))}</ol></div>
-  <div class="col"><h3>Ready to battle?</h3><p>Connect your Spotify to see your taste match with ${esc(fr.n)} and who wins each round.</p><button type="button" class="btn fill" data-go="conn">Connect Spotify</button></div></div></div>`;
+  <div class="col"><h3>Ready to battle?</h3><p>Play the quiz below now, or connect your Spotify to see your taste match with ${esc(fr.n)} and who wins each round.</p><button type="button" class="btn fill" data-go="conn">Connect Spotify</button></div></div></div>`+'<div id="quiz">'+quizHTML(fr)+'</div>';
  const A=feats(snap(LS.get('yis-name')||'You')),B=feats(fr);
  const match=Math.round(100*(.4*cos(A.W,B.W)+.6*cos(A.G,B.G)));
  const R=[['Genre explorer','Different genres among your top artists',A.gen,B.gen],['Artist explorer','Different artists across your top lists',A.art,B.art],['Loyal fan','Current top 20 artists who were also in your year top 20',A.loyal,B.loyal],['Fresh finds','New names in your current top 20',A.fresh,B.fresh]];
@@ -749,7 +793,7 @@ function battleHTML(fr){
    <div class="col"><h3>Songs you share</h3>${sT.length?'<ol>'+rows(sT)+'</ol>':'<p class="note">None of your top songs overlap.</p>'}</div>
    <div class="col"><h3>${esc(fr.n)} is into right now</h3><ol>${rows(fr.r.s.t.slice(0,5))}</ol></div>
   </div>
-  <p class="note">Snapshot from ${new Date(fr.d).toLocaleDateString()}. Ask ${esc(fr.n)} for a fresh link to update it.</p></div>`;
+  <p class="note">Snapshot from ${new Date(fr.d).toLocaleDateString()}. Ask ${esc(fr.n)} for a fresh link to update it.</p></div>`+'<div id="quiz">'+quizHTML(fr)+'</div>';
 }
 $('sform').addEventListener('submit',async e=>{e.preventDefault();if(!NOW)return;
  const n=$('sname').value.trim().slice(0,24)||'A friend';LS.set('yis-name',n);
@@ -758,7 +802,17 @@ $('scopy').addEventListener('click',()=>{navigator.clipboard.writeText($('sout')
 $('sshare').addEventListener('click',()=>{navigator.share({title:'Battle my Spotify taste',text:'Battle my Spotify taste on Year in sound',url:$('sout').dataset.u}).catch(()=>{})});
 $('flist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id=='fdel'){saveFriends(friends().filter(f=>f.id!=SEL));SEL=null;LS.del('yis-sel')}else{SEL=b.dataset.id;LS.set('yis-sel',SEL)}renderFriends()});
-$('battle').addEventListener('click',e=>{if(e.target.closest('[data-go=conn]'))login()});
+$('battle').addEventListener('click',e=>{
+ if(e.target.closest('[data-go=conn]'))return login();
+ const fr=friends().find(f=>f.id==SEL);if(!fr||!QZ)return;
+ const a=e.target.closest('[data-qa]'),c=e.target.closest('[data-q]');
+ if(a&&QZ.picked==null){QZ.picked=+a.dataset.qa;const Q=QZ.qs[QZ.i];if(Q.opts[QZ.picked][0]===Q.ans)QZ.score++}
+ else if(c&&c.dataset.q=='next'){QZ.i++;QZ.picked=null}
+ else if(c&&c.dataset.q=='again'){QZ=makeQuiz(fr,String(Date.now()))}
+ else if(c&&c.dataset.q=='copy'){navigator.clipboard.writeText(`I got ${QZ.score}/${QZ.qs.length} guessing ${fr.n}'s top Spotify songs on Year in sound`).then(()=>{c.textContent='Copied'},()=>{});return}
+ else return;
+ $('quiz').innerHTML=quizHTML(fr);
+});
 async function readShare(){
  if(!location.hash.startsWith('#s='))return;
  const t=location.hash.slice(3);history.replaceState(null,'',REDIR);
