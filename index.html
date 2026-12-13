@@ -33,6 +33,9 @@ h3{font-size:19px;margin-bottom:12px}
 #alert .row{display:flex;gap:8px;flex-wrap:wrap}
 #alert input{font:16px Inter,sans-serif;min-height:44px;border-radius:999px;border:2px solid #ccc;padding:0 16px;flex:1 1 220px;color:#111;background:#fff}
 #alert button{border-color:#111}
+.trk{margin-top:24px;background:var(--over);border-radius:20px;padding:18px;max-width:760px}
+.trk p{margin:8px 0;color:var(--t1)}.trk .tnote{font-size:14px;color:var(--t2)}
+#trkst{color:var(--lime);font-weight:600;min-height:1.4em}
 .cue{color:#fff;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:8px;min-height:44px}
 .cue::after{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-3px)}
 nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:clamp(20px,3vw,40px)}
@@ -313,6 +316,13 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
     <h2>Connect your Spotify account</h2>
     <p style="max-width:62ch;color:#d3eadf">Sign in to see your top artists, tracks and genres right away. Each time you open the app it also saves your latest 50 plays, so your month and week views fill up from today. Nothing leaves your device: there is no server, and everything is kept in this browser only.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button type="button" class="btn fill" id="conn2">Connect Spotify</button><button type="button" id="disc" hidden>Disconnect</button></div>
+    <div id="trk" class="trk" hidden>
+     <h3>Save my plays in the background</h3>
+     <p>Spotify only shares your last 50 plays, and only while the app is open. Switch this on and a small server checks every 30 minutes and saves what you played, so your months and weeks keep filling up even when the app is closed.</p>
+     <p class="tnote">What is stored online: the time, song name, artist and length of each play from now on, plus a Spotify sign-in key so the server can check for you. No email, no name, no password. Switching it off deletes everything.</p>
+     <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn fill" id="trkon">Switch on</button><button type="button" id="trkoff" hidden>Switch off and delete</button></div>
+     <p id="trkst" aria-live="polite"></p>
+    </div>
     <details style="margin-top:20px"><summary style="cursor:pointer;color:#d3eadf;min-height:44px;display:flex;align-items:center">Use your own Spotify app instead</summary>
     <ol class="steps">
      <li><span>Go to <a href="https://developer.spotify.com/dashboard">developer.spotify.com/dashboard</a>, sign in and press <b>Create app</b>. Any name and description work.</span></li>
@@ -704,9 +714,62 @@ async function tokenReq(body){
  const old=JSON.parse(LS.get('yis-tok')||'{}');
  LS.set('yis-tok',JSON.stringify({a:j.access_token,r:j.refresh_token||old.r,e:Date.now()+(j.expires_in-60)*1000}));
 }
+/* ---------- background tracker ---------- */
+let TRK=null;try{TRK=JSON.parse(LS.get('yis-trk')||'null')}catch(e){}
+let TURL=null;
+async function trackerUrl(){
+ if(TURL!==null)return TURL;TURL='';
+ try{const r=await fetch('tracker.json',{cache:'no-store'});if(r.ok){const j=await r.json();if(/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(j.url||''))TURL=j.url}}catch(e){}
+ return TURL;
+}
+const tauth=()=>({Authorization:'Bearer '+TRK.uid+'.'+TRK.key});
+function dropTrk(){TRK=null;LS.del('yis-trk');LS.del('yis-trk-since')}
+async function enableTrk(){
+ const u=await trackerUrl();if(!u)throw new Error('Background saving is not set up yet.');
+ const t=JSON.parse(LS.get('yis-tok')||'null');if(!t||!t.r)throw new Error('Connect Spotify first, then switch this on.');
+ const r=await fetch(u+'/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:t.r})});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(j.error=='full'?'The tracker is full right now.':(j.error||'Could not switch on ('+r.status+').'));
+ TRK={uid:j.uid,key:j.key};LS.set('yis-trk',JSON.stringify(TRK));
+ LS.set('yis-tok',JSON.stringify({a:j.access_token,r:'',e:j.exp}));
+}
+async function disableTrk(){
+ const u=await trackerUrl();
+ if(u&&TRK){const r=await fetch(u+'/delete',{method:'POST',headers:tauth()});if(!r.ok&&r.status!=401)throw new Error('Could not delete ('+r.status+'). Try again.')}
+ dropTrk();LS.del('yis-tok');NOW=null;await kvSet('now',null);
+}
+async function pullTrk(){
+ if(!TRK)return 0;const u=await trackerUrl();if(!u)return 0;
+ let since=+(LS.get('yis-trk-since')||0),n=0;
+ const seen=new Set(LOG.map(p=>p.t+'|'+p.tr));
+ for(let k=0;k<40;k++){
+  const r=await fetch(u+'/plays?since='+since,{headers:tauth()});
+  if(r.status==401){dropTrk();break}
+  if(!r.ok)break;
+  const j=await r.json(),P=j.plays||[];
+  for(const p of P){if(typeof p.t!=='number')continue;const k2=p.t+'|'+p.tr;if(!seen.has(k2)){seen.add(k2);LOG.push({t:p.t,ms:+p.ms||0,tr:String(p.tr),ar:String(p.ar),sk:false});n++}since=Math.max(since,p.t)}
+  if(P.length<5000)break;
+ }
+ LS.set('yis-trk-since',String(since));
+ if(n){LOG.sort((a,b)=>a.t-b.t);await kvSet('log',LOG)}
+ return n;
+}
+async function renderTrk(){
+ const u=await trackerUrl(),box=$('trk');
+ box.hidden=!u||(!LS.get('yis-tok')&&!TRK);
+ $('trkon').hidden=!!TRK;$('trkoff').hidden=!TRK;
+ if(TRK&&!$('trkst').textContent)$('trkst').textContent='On. Your plays are saved every 30 minutes, even when the app is closed.';
+}
 async function token(){
- const t=JSON.parse(LS.get('yis-tok')||'null');if(!t)return null;
- if(Date.now()<t.e)return t.a;
+ const t=JSON.parse(LS.get('yis-tok')||'null');
+ if(t&&Date.now()<t.e)return t.a;
+ if((!t||!t.r)&&TRK){
+  const u=await trackerUrl();const r=await fetch(u+'/token',{method:'POST',headers:tauth()});
+  if(r.status==401||r.status==410){dropTrk();LS.del('yis-tok');throw new Error('Background saving lost its Spotify sign-in. Connect Spotify again.')}
+  const j=await r.json();if(!r.ok)throw new Error(j.error||'Tracker error '+r.status);
+  LS.set('yis-tok',JSON.stringify({a:j.access_token,r:'',e:j.exp}));return j.access_token;
+ }
+ if(!t)return null;
  await tokenReq({grant_type:'refresh_token',refresh_token:t.r,client_id:CID()});
  return JSON.parse(LS.get('yis-tok')).a;
 }
@@ -946,7 +1009,7 @@ async function readShare(){
 addEventListener('hashchange',readShare);
 function renderNow(){
  renderFriends();
- const on=!!NOW;$('now').hidden=!on;$('conn').textContent=on?'Refresh':'Connect Spotify';$('disc').hidden=!LS.get('yis-tok');$('conn2').textContent=LS.get('yis-tok')?'Refresh from Spotify':'Connect Spotify';
+ const on=!!NOW;$('now').hidden=!on;$('conn').textContent=on?'Refresh':'Connect Spotify';$('disc').hidden=!LS.get('yis-tok');renderTrk();$('conn2').textContent=LS.get('yis-tok')?'Refresh from Spotify':'Connect Spotify';
  if(!on)return;
  const N=NOW[range];
  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.r==range));
@@ -970,6 +1033,8 @@ $('alert').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(b.id=='aretry'){$('alert').hidden=true;LS.del('yis-tok');login()}
  if(b.id=='acopy'){const em=($('aemail').value||'').trim();navigator.clipboard.writeText(`Hi! Please add me to Year in sound so I can connect Spotify. My Spotify email is ${em||'(your email here)'}. Add it in the Spotify developer dashboard, under your app's Users and Access.`).then(()=>{b.textContent='Copied'},()=>{})}
 });
+$('trkon').addEventListener('click',async()=>{$('trkst').textContent='Switching on…';try{await enableTrk();$('trkst').textContent='On. Your plays are saved every 30 minutes, even when the app is closed.';await pullTrk();assemble()}catch(e){$('trkst').textContent=e.message}renderTrk()});
+$('trkoff').addEventListener('click',async()=>{$('trkst').textContent='Deleting…';try{await disableTrk();$('trkst').textContent='Switched off. Everything saved on the server was deleted. Plays already in this browser stay here.';renderNow();assemble()}catch(e){$('trkst').textContent=e.message}renderTrk()});
 $('conn').addEventListener('click',()=>{if(LS.get('yis-tok'))sync().then(()=>{assemble();genresBg()}).catch(showErr);else login()});
 $('cform').addEventListener('submit',e=>{e.preventDefault();const v=$('cid').value.trim();if(!v){LS.del('yis-cid');LS.del('yis-tok');login();return}if(!/^[0-9a-f]{32}$/i.test(v)){$('cstatus').textContent='That does not look like a Client ID. It is 32 letters and numbers.';return}LS.set('yis-cid',v);login()});
 $('disc').addEventListener('click',async()=>{LS.del('yis-tok');NOW=null;await kvSet('now',null);renderNow();assemble();$('cstatus').textContent='Disconnected. Your saved plays stay in this browser.'});
@@ -986,7 +1051,8 @@ if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWo
   try{await tokenReq({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIR,client_id:CID(),code_verifier:LS.get('yis-ver')})}catch(e){showErr(e)}
  }else if(q.get('error')){history.replaceState(null,'',REDIR);showErr(new Error(q.get('error')=='access_denied'?'You cancelled on the Spotify page.':'Spotify said: '+q.get('error')))}
  assemble();renderNow();await readShare();
- if(LS.get('yis-tok')){try{await sync();assemble()}catch(e){showErr(e)}}
+ if(LS.get('yis-tok')||TRK){try{await pullTrk();await sync();assemble()}catch(e){showErr(e)}}
+ renderTrk();
  genresBg();
 })();
 }

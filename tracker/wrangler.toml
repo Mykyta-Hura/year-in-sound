@@ -1,0 +1,16 @@
+name = "year-in-sound-tracker"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[triggers]
+crons = ["*/30 * * * *"]
+
+[vars]
+SPOTIFY_CLIENT_ID = "2e407b499c0c4e25945f67429b3c1e25"
+ALLOWED_ORIGINS = "https://mykyta-hura.github.io,http://127.0.0.1:8765"
+MAX_USERS = "25"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "yis-tracker"
+database_id = "__D1_ID__"

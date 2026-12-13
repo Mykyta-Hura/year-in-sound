@@ -1,0 +1,51 @@
+name: Deploy background tracker
+on:
+  push:
+    branches: [main]
+    paths: ['tracker/**', '.github/workflows/tracker.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Cloudflare secrets
+        id: chk
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::Cloudflare secrets are not set yet, so the tracker was not deployed."
+            echo "go=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=1" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.chk.outputs.go == '1'
+        with:
+          node-version: 22
+      - name: Create database and deploy
+        if: steps.chk.outputs.go == '1'
+        working-directory: tracker
+        run: |
+          npm install -g wrangler@4
+          find_id() { wrangler d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=JSON.parse(s.slice(s.indexOf("[")));const d=a.find(x=>x.name==="yis-tracker");process.stdout.write(d?(d.uuid||d.id||""):"")})'; }
+          ID=$(find_id)
+          if [ -z "$ID" ]; then wrangler d1 create yis-tracker; ID=$(find_id); fi
+          test -n "$ID"
+          sed -i "s/__D1_ID__/$ID/" wrangler.toml
+          wrangler d1 execute yis-tracker --remote --file schema.sql
+          wrangler deploy | tee deploy.log
+          URL=$(grep -o 'https://[A-Za-z0-9.-]*\.workers\.dev' deploy.log | head -1)
+          test -n "$URL"
+          printf '{"url":"%s"}\n' "$URL" > ../tracker.json
+      - name: Save tracker address for the app
+        if: steps.chk.outputs.go == '1'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tracker.json
+          git diff --cached --quiet || { git commit -m "Update tracker address"; git push; }
