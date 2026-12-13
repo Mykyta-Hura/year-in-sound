@@ -5,4 +5,4 @@ Year-round, Wrapped-style Spotify stats: top artists, tracks and genres for the 
 - **Connect Spotify** shows your current top lists and starts saving your plays.
 - **Load my data** reads Spotify's "Extended streaming history" export (zip or JSON) for your full history. Files are read in the browser only.
 
-To sign in you need your own Spotify developer app (Client ID) with this site's address as its Redirect URI. The page walks you through it.
+Sign-in uses the site owner's Spotify app, so on Spotify's Personal tier the owner must add each user's Spotify email under Users and Access. You can also plug in your own Client ID from the page.
