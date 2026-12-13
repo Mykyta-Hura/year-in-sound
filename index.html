@@ -196,6 +196,24 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 #card img{display:block;width:100%;height:auto;border-radius:14px;aspect-ratio:9/16}
 #card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}#card .note{color:var(--t2);margin:10px 0 0;font-size:14px}
 .sharebtn{font-size:14px;min-height:40px;padding:0 16px}
+.facts.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.calw{overflow-x:auto;padding-bottom:6px}
+.calm{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));min-width:720px;font-size:12px;color:var(--soft);margin-bottom:6px}
+.cal{display:grid;grid-template-rows:repeat(7,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;min-width:720px}
+.cal>*{aspect-ratio:1;border-radius:3px;border:0;padding:0;min-height:0;background:var(--panel)}
+.cal button{cursor:pointer}.cal button:focus-visible{outline:2px solid var(--ink)}
+.cal .l1{background:color-mix(in srgb,var(--co2) 30%,var(--panel))}.cal .l2{background:color-mix(in srgb,var(--co2) 55%,var(--panel))}.cal .l3{background:color-mix(in srgb,var(--co2) 80%,var(--panel))}.cal .l4{background:var(--co2)}
+.cal>span{background:none}
+.badges{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.badges li{display:flex;gap:12px;align-items:center;background:var(--panel);border-radius:16px;padding:12px 14px;opacity:.5;filter:grayscale(1)}
+.badges li.ok{opacity:1;filter:none;box-shadow:inset 0 0 0 2px var(--co2)}
+.badges i{font-style:normal;font-size:28px}.badges div{flex:1;display:flex;flex-direction:column}.badges span{font-size:13px;color:var(--soft)}.badges small{font-size:12px;color:var(--soft)}
+.tm{margin-top:clamp(32px,5vw,56px);background:var(--panel);border-radius:24px;padding:clamp(18px,3vw,32px)}
+.tmh{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.tmh label{display:flex;gap:10px;align-items:center;font-weight:600}
+.tmh input{font:16px Inter,sans-serif;min-height:44px;border-radius:999px;border:2px solid var(--line);padding:0 14px;background:var(--bg);color:var(--ink)}
+.otd{margin:0;padding-left:18px}.otd li{padding:4px 0}
+@media(max-width:900px){.facts.four{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -243,6 +261,12 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 </section>
 
 <main>
+ <section class="band" id="week" hidden>
+  <div class="wrap">
+   <div class="mhead" style="margin-top:0"><h2>Your week</h2><p id="wsum"></p><button type="button" class="sharebtn" data-card="week">Share my week</button></div>
+   <div class="facts four" id="wfacts"></div>
+  </div>
+ </section>
  <section class="band alt" id="friends">
   <div class="wrap">
    <h2>You vs your friends</h2>
@@ -253,6 +277,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
    </div>
    <p class="note" id="snote"></p>
    <div class="flist" id="flist"></div>
+   <div id="group"></div>
    <div id="battle"></div>
   </div>
  </section>
@@ -287,6 +312,21 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
   </div>
  </section>
 
+ <section class="band" id="habits">
+  <div class="wrap">
+   <h2>Your listening habits</h2>
+   <div class="facts" id="streaks"></div>
+   <h3 style="margin-top:clamp(28px,4vw,44px)">Listening calendar</h3>
+   <p class="note" style="margin-top:0">Each square is a day. Brighter means more listening. Tap a day to open it in the time machine.</p>
+   <div class="calw"><div class="calm" id="calm"></div><div class="cal" id="cal"></div></div>
+   <h3 id="bhead" style="margin-top:clamp(28px,4vw,44px)">Badges</h3>
+   <ol class="badges" id="badges"></ol>
+   <div id="tm" class="tm">
+    <div class="tmh"><h2>Time machine</h2><label>Pick a day <input type="date" id="tmd"></label></div>
+    <div id="tmout"></div>
+   </div>
+  </div>
+ </section>
  <section class="band load" id="load">
   <div class="wrap">
    <h2>Use your own listening history</h2>
@@ -502,7 +542,7 @@ let NOW=null,range='short_term',G={},EXP=null,LOG=[],AID={},TID={},GCN={};
 function prep(){
  first={};
  D.plays.sort((a,b)=>a.t-b.t);
- for(const p of D.plays){const d=new Date(p.t);p.y=d.getFullYear();p.m=d.getMonth();p.wd=(d.getDay()+6)%7;p.h=d.getHours();p.day=d.getDate();p.g=(D.genres[p.ar]||[])[0]||'';if(!(p.ar in first))first[p.ar]=p.t}
+ for(const p of D.plays){const d=new Date(p.t);p.y=d.getFullYear();p.m=d.getMonth();p.wd=(d.getDay()+6)%7;p.h=d.getHours();p.day=d.getDate();p.dk=p.y*10000+(p.m+1)*100+p.day;p.g=(D.genres[p.ar]||[])[0]||'';if(!(p.ar in first))first[p.ar]=p.t}
 }
 function top(list,key,n,lab){
  const m=new Map();
@@ -621,6 +661,7 @@ function render(){
  let c='<span class="lb"></span>'+Array.from({length:24},(_,h)=>`<span class="hr">${h}</span>`).join('');
  C.forEach((r,d)=>{c+=`<span class="lb">${DAY[d]}</span>`+r.map((v,h)=>`<div title="${DAY[d]} ${h}:00, ${fmtM(v)} min" style="opacity:${(.08+.92*v/cm).toFixed(2)}"></div>`).join('')});
  $('clock').innerHTML=c;
+ renderWeek();renderHabits();
 }
 function renderMonth(byM){
  const L=byM[month],tot=sum(L);
@@ -669,6 +710,8 @@ function showTip(el,x,y){
   return place(x,y);
  }let m=el.dataset.m===''||el.dataset.m==null?null:+el.dataset.m;
  if(el.dataset.s){const r=$('stream').getBoundingClientRect();m=Math.max(0,Math.min(11,Math.floor((x-r.left)/r.width*12)))}
+ if(f=='day'){const L=D.plays.filter(p=>p.dk==+v),T=top(L,p=>p.tr+'\u0001'+p.ar,1e9).sort((q,r)=>r.n-q.n).slice(0,5);
+  tip.innerHTML=`<b>${esc(dlabel(+v))}</b><span class="s">${fmtH(sum(L))} hours · top songs</span><ol>`+(T.length?T.map(o=>`<li><span>${esc(o.p.tr)} <em>${esc(o.p.ar)}</em></span><small>${o.n} plays</small></li>`).join(''):'<li><span>Nothing played</span></li>')+'</ol>';return place(x,y)}
  let L=D.plays.filter(p=>p.y==year&&(m==null||p.m==m));
  if(f=='g')L=L.filter(p=>p.g==v);else if(f=='ar')L=L.filter(p=>p.ar==v);else if(f=='wk')L=L.filter(p=>wkOf(p)==+v);
  const when=m==null?String(year):MON[m]+' '+year;
@@ -928,6 +971,7 @@ function renderFriends(){
  $('flist').innerHTML=F.length?F.map(f=>`<button type="button" data-id="${esc(f.id)}" aria-pressed="${f.id==SEL}">${esc(f.n)}</button>`).join('')+(SEL?`<button type="button" class="x" id="fdel">Remove ${esc((F.find(f=>f.id==SEL)||{}).n||'')}</button>`:''):'';
  const fr=F.find(f=>f.id==SEL);
  $('battle').innerHTML=fr?battleHTML(fr):'';
+ $('group').innerHTML=groupHTML(F);
 }
 /* ---------- guess my top songs ---------- */
 let QZ=null;
@@ -1049,6 +1093,100 @@ $('cform').addEventListener('submit',e=>{e.preventDefault();const v=$('cid').val
 $('disc').addEventListener('click',async()=>{LS.del('yis-tok');NOW=null;await kvSet('now',null);renderNow();assemble();$('cstatus').textContent='Disconnected. Your saved plays stay in this browser.'});
 $('copyr').addEventListener('click',()=>{navigator.clipboard.writeText(REDIR).then(()=>{$('copyr').textContent='Copied'},()=>{})});
 
+/* ---------- week recap, calendar, streaks, badges, time machine ---------- */
+const dnum=p=>Date.UTC(p.y,p.m,p.day)/864e5;
+const dkey=d=>{const x=new Date(d*864e5);return x.getUTCFullYear()*10000+(x.getUTCMonth()+1)*100+x.getUTCDate()};
+const dlabel=(k,o)=>new Date(Math.floor(k/1e4),Math.floor(k/100)%100-1,k%100).toLocaleDateString(undefined,o||{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+function weekSpan(){const now=new Date(),e=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime();return [e-7*864e5,e]}
+function renderWeek(){
+ const [a,b]=weekSpan(),P=D.sample?[]:D.plays.filter(p=>p.t>=a&&p.t<b),Q=D.plays.filter(p=>p.t>=a-7*864e5&&p.t<a);
+ $('week').hidden=!P.length;if(!P.length)return;
+ const ms=sum(P),pm=sum(Q),ch=pm?Math.round((ms-pm)/pm*100):null;
+ const ta=top(P,p=>p.ar,1)[0],tt=[...top(P,p=>p.tr+'\u0001'+p.ar,50)].sort((x,y)=>y.n-x.n)[0];
+ const nw=[...new Set(P.filter(p=>first[p.ar]>=a).map(p=>p.ar))];
+ const days={};P.forEach(p=>days[p.dk]=(days[p.dk]||0)+p.ms);const bd=Object.entries(days).sort((x,y)=>y[1]-x[1])[0];
+ $('wsum').innerHTML=`<b>${fmtH(ms)} hours</b> and ${P.filter(p=>!p.sk).length.toLocaleString()} plays in the last 7 days`+(ch==null?'':`, ${ch>=0?'up':'down'} ${Math.abs(ch)}% on the week before`)+'.';
+ $('wfacts').innerHTML=[
+  ['Top artist',ta?esc(ta.k):'–',ta?fmtH(ta.ms)+' hours':''],
+  ['On repeat',tt?esc(tt.p.tr):'–',tt?`${esc(tt.p.ar)}, ${tt.n} plays`:''],
+  ['New to you',nw.length?esc(nw.slice(0,3).join(', ')):'No new artists',nw.length>3?`and ${nw.length-3} more`:nw.length?'First plays ever this week':''],
+  ['Biggest day',bd?dlabel(+bd[0],{weekday:'long'}):'–',bd?fmtH(bd[1])+' hours':''],
+ ].map(f=>`<div class="fact"><span>${f[0]}</span><b>${f[1]}</b><span>${f[2]}</span></div>`).join('');
+}
+function streaks(nums){let best=0,cur=0,run=0,prev=null,bs=null,be=null,s=null;
+ for(const d of nums){run=prev!=null&&d==prev+1?run+1:1;if(run==1)s=d;if(run>best){best=run;bs=s;be=d}prev=d}
+ const today=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
+ if(prev!=null&&prev>=today-1)cur=run;return {best,cur,bs,be}}
+const BADGES=[
+ ['🦉','Night owl','A quarter of your listening after midnight',s=>s.night>=.25],
+ ['🌅','Early bird','15% of your listening between 5 and 9 am',s=>s.early>=.15],
+ ['🔥','Streak master','Listened 30 days in a row',s=>s.best>=30],
+ ['📅','Every day','Listened on 300 days of the year',s=>s.days>=300],
+ ['🏃','Marathon','8 hours of music in one day',s=>s.maxDay>=8*36e5],
+ ['🔁','On repeat','One song played 100 times',s=>s.rep>=100],
+ ['💚','Loyal fan','One artist is 10% of your listening',s=>s.loyal>=.1],
+ ['🧭','Explorer','200 different artists',s=>s.arts>=200],
+ ['✨','Fresh ears','100 artists new to you',s=>s.fresh>=100],
+ ['🎨','Genre hopper','15 different genres',s=>s.gens>=15],
+ ['🎉','Weekend warrior','40% of your listening at weekends',s=>s.wkend>=.4],
+ ['⏳','Thousand hours','1,000 hours in a year',s=>s.ms>=1000*36e5],
+];
+function renderHabits(){
+ const L=D.plays.filter(p=>p.y==year),days={};L.forEach(p=>{days[p.dk]=(days[p.dk]||0)+p.ms});
+ const nums=Object.keys(days).map(k=>Date.UTC(Math.floor(k/1e4),Math.floor(k/100)%100-1,k%100)/864e5).sort((a,b)=>a-b);
+ const allN=[...new Set(D.plays.map(dnum))].sort((a,b)=>a-b),S=streaks(nums),cur=streaks(allN).cur;
+ const vals=Object.values(days),mx=Math.max(...vals,1),tot=sum(L)||1;
+ $('streaks').innerHTML=[
+  ['Days you listened',nums.length.toLocaleString(),`out of ${year==new Date().getFullYear()?Math.ceil((Date.now()-new Date(year,0,1))/864e5):(year%4?365:366)} in ${year}`],
+  ['Longest streak',S.best+' days',S.best?`${dlabel(dkey(S.bs),{day:'numeric',month:'short'})} to ${dlabel(dkey(S.be),{day:'numeric',month:'short'})}`:''],
+  ['Current streak',cur+' days',cur?'Keep it going today':'Play something to start one'],
+ ].map(f=>`<div class="fact"><span>${f[0]}</span><b>${f[1]}</b><span>${f[2]}</span></div>`).join('');
+ const j1=Date.UTC(year,0,1)/864e5,off=(new Date(year,0,1).getDay()+6)%7,n=(year%4?365:366);
+ let h='';for(let i=0;i<off;i++)h+='<span></span>';
+ for(let i=0;i<n;i++){const k=dkey(j1+i),v=days[k]||0;const lv=v?Math.min(4,1+Math.floor(v/mx*4)):0;
+  h+=`<button type="button" class="l${lv}" data-f="day" data-v="${k}" aria-label="${dlabel(k)}, ${fmtH(v)} hours"></button>`}
+ $('cal').innerHTML=h;
+ $('calm').innerHTML=MON.map(m=>`<span>${m.slice(0,3)}</span>`).join('');
+ const hr=h=>L.filter(p=>h(p.h)).reduce((a,p)=>a+p.ms,0)/tot;
+ const st={night:hr(h=>h<5),early:hr(h=>h>=5&&h<9),best:S.best,days:nums.length,maxDay:mx,rep:Math.max(0,...top(L,p=>p.tr+'\u0001'+p.ar,1e9).map(o=>o.n)),
+  loyal:(top(L,p=>p.ar,1)[0]||{ms:0}).ms/tot,arts:new Set(L.map(p=>p.ar)).size,fresh:Object.values(first).filter(t=>new Date(t).getFullYear()==year).length,
+  gens:new Set(L.map(p=>p.g).filter(Boolean)).size,wkend:L.filter(p=>p.wd>=5).reduce((a,p)=>a+p.ms,0)/tot,ms:sum(L)};
+ const got=BADGES.filter(b=>b[3](st)).length;
+ $('bhead').textContent=`Badges: ${got} of ${BADGES.length} in ${year}`;
+ $('badges').innerHTML=BADGES.map(b=>{const ok=b[3](st);return `<li class="${ok?'ok':''}"><i aria-hidden="true">${b[0]}</i><div><b>${b[1]}</b><span>${b[2]}</span></div><small>${ok?'Earned':'Not yet'}</small></li>`}).join('');
+ const ks=Object.keys(days).map(Number).sort((a,b)=>a-b),inp=$('tmd');
+ if(ks.length){const iso=k=>`${Math.floor(k/1e4)}-${String(Math.floor(k/100)%100).padStart(2,'0')}-${String(k%100).padStart(2,'0')}`;
+  const all=[...new Set(D.plays.map(p=>p.dk))].sort((a,b)=>a-b);inp.min=iso(all[0]);inp.max=iso(all[all.length-1]);
+  const cur=inp.value?+inp.value.replace(/-/g,''):0;if(!cur||Math.floor(cur/1e4)!=year){inp.value=iso(ks[ks.length-1])}timeMachine()}
+}
+function timeMachine(){
+ const v=$('tmd').value;if(!v)return;const k=+v.replace(/-/g,''),P=D.plays.filter(p=>p.dk==k);
+ const md=k%1e4,others=[...new Set(D.plays.filter(p=>p.dk%1e4==md&&p.dk!=k).map(p=>p.y))].sort((a,b)=>b-a);
+ const T=[...top(P,p=>p.tr+'\u0001'+p.ar,1e9)].sort((x,y)=>y.n-x.n||y.ms-x.ms).slice(0,10),ta=top(P,p=>p.ar,1)[0];
+ let h=`<h3>${esc(dlabel(k,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</h3>`;
+ h+=P.length?`<p><b>${fmtH(sum(P))} hours</b>, ${P.filter(p=>!p.sk).length} plays${ta?`, mostly ${esc(ta.k)}`:''}. First song at ${new Date(P[0].t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}.</p><ol>`+T.map((o,i)=>`<li class="tr"><em>${i+1}</em><div><strong>${esc(o.p.tr)}</strong><span>${esc(o.p.ar)}</span></div><small>${o.n} play${o.n==1?'':'s'}</small></li>`).join('')+'</ol>':'<p class="note">No music this day.</p>';
+ if(others.length)h+='<h3 style="margin-top:20px">On this day in other years</h3><ul class="otd">'+others.slice(0,4).map(y=>{const Q=D.plays.filter(p=>p.dk==y*1e4+md),a=top(Q,p=>p.ar,1)[0],t=[...top(Q,p=>p.tr+'\u0001'+p.ar,50)].sort((x,z)=>z.n-x.n)[0];return `<li><b>${y}</b> ${fmtH(sum(Q))} hours${a?`, mostly ${esc(a.k)}`:''}${t?`, on repeat: ${esc(t.p.tr)}`:''}</li>`}).join('')+'</ul>';
+ $('tmout').innerHTML=h;
+}
+$('tmd').addEventListener('change',timeMachine);
+$('cal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.v;$('tmd').value=`${k.slice(0,4)}-${k.slice(4,6)}-${k.slice(6)}`;timeMachine();$('tm').scrollIntoView({behavior:'smooth',block:'start'})});
+function matchOf(A,B){const g=Object.keys(A.G).length&&Object.keys(B.G).length;return Math.round(100*(g?.4*cos(A.W,B.W)+.6*cos(A.G,B.G):cos(A.W,B.W)))}
+function groupHTML(F){
+ if(F.length<2||!canSnap())return '';
+ const me=LS.get('yis-name')||'You',A=feats(snap(me));
+ const P=[{n:'You',f:A,me:1},...F.map(fr=>({n:fr.n,f:feats(fr),m:0}))];P.slice(1).forEach(p=>p.m=matchOf(A,p.f));
+ const ranked=P.slice(1).sort((a,b)=>b.m-a.m);
+ const R=[['Genre explorer','gen'],['Artist explorer','art'],['Loyal fan','loyal'],['Fresh finds','fresh'],['Most hours','h']];
+ const pts=new Map(P.map(p=>[p,0]));
+ const champs=R.map(([lab,k])=>{const C=P.filter(p=>p.f[k]!=null);if(C.length<2)return null;const mx=Math.max(...C.map(p=>p.f[k]));if(!mx)return null;const W=C.filter(p=>p.f[k]==mx);W.forEach(p=>pts.set(p,pts.get(p)+1));return [lab,W.map(p=>p.n).join(' & '),mx]}).filter(Boolean);
+ const board=[...pts.entries()].sort((a,b)=>b[1]-a[1]);
+ const pair=(()=>{let best=null;for(let i=1;i<P.length;i++)for(let j=i+1;j<P.length;j++){const m=matchOf(P[i].f,P[j].f);if(!best||m>best[2])best=[P[i].n,P[j].n,m]}return best})();
+ return `<div class="vs grp"><h3>Group battle · ${P.length} people</h3><div class="grid3">
+  <div class="col"><h3>Closest taste to yours</h3><ol>${ranked.map((p,i)=>`<li class="tr"><em>${i+1}</em><div><strong>${esc(p.n)}</strong><span>${p.m}% taste match</span></div><small></small></li>`).join('')}</ol></div>
+  <div class="col"><h3>Round winners</h3><ol>${champs.map((c,i)=>`<li class="tr"><em>${i+1}</em><div><strong>${esc(c[0])}</strong><span>${esc(c[1])} with ${c[2]}</span></div><small></small></li>`).join('')}</ol></div>
+  <div class="col"><h3>Leaderboard</h3><ol>${board.map(([p,n],i)=>`<li class="tr"><em>${i+1}</em><div><strong>${esc(p.n)}</strong><span>${n} round${n==1?'':'s'} won</span></div><small></small></li>`).join('')}</ol>${pair&&pair[2]>0?`<p class="note">Best match among your friends: ${esc(pair[0])} and ${esc(pair[1])}, ${pair[2]}%.</p>`:''}</div>
+ </div></div>`;
+}
 /* ---------- share cards ---------- */
 let CARD=null;
 function cardData(kind){
@@ -1061,11 +1199,11 @@ function cardData(kind){
    lists:[['Top artists',N.a.slice(1,6).map(a=>[a.name,gOf(a).slice(0,2).join(', ')])],['Top songs',N.t.slice(0,5).map(t=>[t.name,t.artists.map(a=>a.name).join(', ')])]],
    chips:Object.entries(sc).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>x[0]),file:'year-in-sound-'+(kind=='now'?r:'year')};
  }
- const P=kind=='month'?L.filter(p=>p.m==month):L;
+ const [wa,wb]=weekSpan(),P=kind=='week'?D.plays.filter(p=>p.t>=wa&&p.t<wb):kind=='month'?L.filter(p=>p.m==month):L;
  const T=top(P,p=>p.tr+'\u0001'+p.ar,5),A=top(P,p=>p.ar,5),Gs=hasG()?top(P,p=>p.g,5).map(o=>o.k):[];
- return {kick:kind=='month'?`My ${MON[month]} ${year}`:`My ${year} in sound`,big:fmtH(sum(P)),bigL:'hours of music · '+P.filter(p=>!p.sk).length.toLocaleString()+' plays',
+ return {kick:kind=='week'?'My week in music':kind=='month'?`My ${MON[month]} ${year}`:`My ${year} in sound`,big:fmtH(sum(P)),bigL:'hours of music · '+P.filter(p=>!p.sk).length.toLocaleString()+' plays',
   lists:[['Top artists',A.map(o=>[o.k,fmtH(o.ms)+' h'])],['Top songs',T.map(o=>[o.p.tr,o.p.ar+' · '+o.n+' plays'])]],chips:Gs,
-  file:'year-in-sound-'+(kind=='month'?MON[month].toLowerCase()+'-':'')+year};
+  file:'year-in-sound-'+(kind=='week'?'week-':'')+(kind=='month'?MON[month].toLowerCase()+'-':'')+year};
 }
 let BT=null;
 async function drawCard(c){
