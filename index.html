@@ -27,6 +27,12 @@ h3{font-size:19px;margin-bottom:12px}
 .hero{background:var(--co);color:#fff;padding-bottom:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
 .hero>.wrap{flex:1;display:flex;flex-direction:column;width:100%}
 .foot{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding-bottom:16px}
+#alert{background:#fff;color:#111;border-radius:18px;padding:16px 18px;margin:0 0 20px;display:grid;gap:10px;max-width:760px}
+#alert b{font:800 18px Archivo,sans-serif}
+#alert p{margin:0}
+#alert .row{display:flex;gap:8px;flex-wrap:wrap}
+#alert input{font:16px Inter,sans-serif;min-height:44px;border-radius:999px;border:2px solid #ccc;padding:0 16px;flex:1 1 220px;color:#111;background:#fff}
+#alert button{border-color:#111}
 .cue{color:#fff;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:8px;min-height:44px}
 .cue::after{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-3px)}
 nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:clamp(20px,3vw,40px)}
@@ -197,6 +203,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
     <a class="btn fill" href="#load">Load my data</a>
    </div>
   </nav>
+  <div id="alert" role="alert" hidden></div>
   <div class="top">
    <div>
     <h1 id="title">Your year in sound</h1>
@@ -709,7 +716,7 @@ async function api(path){
   const r=await fetch('https://api.spotify.com/v1'+path,{headers:{Authorization:'Bearer '+tk}});
   if(r.status==429){await new Promise(z=>setTimeout(z,(+r.headers.get('Retry-After')||2)*1000));continue}
   if(r.status==401&&i==0){const t=JSON.parse(LS.get('yis-tok'));t.e=0;LS.set('yis-tok',JSON.stringify(t));continue}
-  if(r.status==403)throw new Error('Spotify refused access (403). The app owner needs to add your Spotify email under Users and Access in the Spotify developer dashboard.');
+  if(r.status==403)throw Object.assign(new Error('Spotify has not let this account in yet. The app owner needs to add your Spotify email under Users and Access.'),{code:403});
   if(!r.ok)throw new Error('Spotify answered '+r.status+' for '+path.split('?')[0]);
   return r.json();
  }
@@ -952,7 +959,18 @@ function renderNow(){
 }
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;range=b.dataset.r;renderNow()});
 $('conn2').addEventListener('click',()=>{LS.get('yis-tok')?$('conn').click():login()});
-$('conn').addEventListener('click',()=>{if(LS.get('yis-tok'))sync().then(()=>{assemble();genresBg()}).catch(e=>$('cstatus').textContent=e.message);else login()});
+function showErr(e){
+ const m=e&&e.message||String(e);$('cstatus').textContent=m;const al=$('alert');al.hidden=false;
+ if(e&&e.code==403){
+  al.innerHTML=`<b>Spotify hasn't let you in yet</b><p>This app is in Spotify's personal mode, so Spotify only allows people the app owner has added by email. Send them your Spotify email, then press Try again. You can still play the quiz and load your history file without signing in.</p><div class="row"><input id="aemail" type="email" placeholder="Your Spotify email" autocomplete="email" aria-label="Your Spotify email"><button type="button" id="acopy">Copy message</button><button type="button" id="aretry">Try again</button><button type="button" id="aclose">Close</button></div>`;
+ }else al.innerHTML=`<b>Spotify sign-in didn't work</b><p>${esc(m)}</p><div class="row"><button type="button" id="aretry">Try again</button><button type="button" id="aclose">Close</button></div>`;
+}
+$('alert').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id=='aclose')$('alert').hidden=true;
+ if(b.id=='aretry'){$('alert').hidden=true;LS.del('yis-tok');login()}
+ if(b.id=='acopy'){const em=($('aemail').value||'').trim();navigator.clipboard.writeText(`Hi! Please add me to Year in sound so I can connect Spotify. My Spotify email is ${em||'(your email here)'}. Add it in the Spotify developer dashboard, under your app's Users and Access.`).then(()=>{b.textContent='Copied'},()=>{})}
+});
+$('conn').addEventListener('click',()=>{if(LS.get('yis-tok'))sync().then(()=>{assemble();genresBg()}).catch(showErr);else login()});
 $('cform').addEventListener('submit',e=>{e.preventDefault();const v=$('cid').value.trim();if(!v){LS.del('yis-cid');LS.del('yis-tok');login();return}if(!/^[0-9a-f]{32}$/i.test(v)){$('cstatus').textContent='That does not look like a Client ID. It is 32 letters and numbers.';return}LS.set('yis-cid',v);login()});
 $('disc').addEventListener('click',async()=>{LS.del('yis-tok');NOW=null;await kvSet('now',null);renderNow();assemble();$('cstatus').textContent='Disconnected. Your saved plays stay in this browser.'});
 $('copyr').addEventListener('click',()=>{navigator.clipboard.writeText(REDIR).then(()=>{$('copyr').textContent='Copied'},()=>{})});
@@ -965,10 +983,10 @@ if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWo
  const q=new URLSearchParams(location.search);
  if(q.get('code')){
   history.replaceState(null,'',REDIR);
-  try{await tokenReq({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIR,client_id:CID(),code_verifier:LS.get('yis-ver')})}catch(e){$('cstatus').textContent=e.message}
- }else if(q.get('error')){history.replaceState(null,'',REDIR);$('cstatus').textContent='Spotify sign-in was cancelled.'}
+  try{await tokenReq({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIR,client_id:CID(),code_verifier:LS.get('yis-ver')})}catch(e){showErr(e)}
+ }else if(q.get('error')){history.replaceState(null,'',REDIR);showErr(new Error(q.get('error')=='access_denied'?'You cancelled on the Spotify page.':'Spotify said: '+q.get('error')))}
  assemble();renderNow();await readShare();
- if(LS.get('yis-tok')){try{await sync();assemble()}catch(e){$('cstatus').textContent=e.message}}
+ if(LS.get('yis-tok')){try{await sync();assemble()}catch(e){showErr(e)}}
  genresBg();
 })();
 }
