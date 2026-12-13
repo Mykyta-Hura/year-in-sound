@@ -469,7 +469,7 @@ async function readFiles(files){
  EXP=uniq;EXPSRC=src;await kvSet('exp',EXP);await kvSet('src',src);await kvSet('tid',TID);
  st.textContent=uniq.length.toLocaleString()+' plays from '+SVC[src]+' loaded.'+(src=='ytm'?' YouTube Music does not record listening time, so hours assume 3.5 minutes a play.':'');
  assemble();
- if(LS.get('yis-tok'))fillGenres($('cstatus')).then(assemble).catch(e=>$('cstatus').textContent=e.message);window.scrollTo({top:0,behavior:'smooth'});
+ genresBg();window.scrollTo({top:0,behavior:'smooth'});
 }
 
 /* ---------- model ---------- */
@@ -499,7 +499,7 @@ function tracks(el,items){
  el.innerHTML=items.map((o,i)=>`<li class="tr"><em>${i+1}</em><div><strong>${esc(o.p.tr)}</strong><span>${esc(o.p.ar)}</span></div><small>${o.n.toLocaleString()} plays</small></li>`).join('');
 }
 function genres(el,list,m){
- if(!hasG()){el.innerHTML='<li class="note">Your history has no genres. Connect Spotify and they are looked up for your artists automatically.</li>';return}
+ if(!hasG()){el.innerHTML='<li class="note">'+esc(GPROG||'Genres appear here once they have been looked up for your artists.')+'</li>';return}
  bars(el,top(list,p=>p.g,6),'g',m);
 }
 
@@ -507,13 +507,13 @@ function genres(el,list,m){
 let THIN=false;
 function rangeScores(byGenre){
  const cols=['long_term','medium_term','short_term'];
- return cols.map(c=>{const sc={};NOW[c].a.forEach((a,i)=>(byGenre?(a.genres||[]):[a.name]).forEach(g=>sc[g]=(sc[g]||0)+(50-i)));const t=Object.values(sc).reduce((x,y)=>x+y,0)||1;for(const g in sc)sc[g]/=t;return sc});
+ return cols.map(c=>{const sc={};NOW[c].a.forEach((a,i)=>(byGenre?gOf(a):[a.name]).forEach(g=>sc[g]=(sc[g]||0)+(50-i)));const t=Object.values(sc).reduce((x,y)=>x+y,0)||1;for(const g in sc)sc[g]/=t;return sc});
 }
 function drawStream(){
  const svg=$('stream'),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
  let keys,V,LAB,F,byG,lab;
  if(THIN){
-  byG=['long_term','medium_term','short_term'].some(c=>NOW[c].a.some(a=>a.genres&&a.genres.length));
+  byG=['long_term','medium_term','short_term'].some(c=>NOW[c].a.some(a=>gOf(a).length));
   const S=rangeScores(byG),tot={};S.forEach(sc=>{for(const g in sc)tot[g]=(tot[g]||0)+sc[g]});
   keys=Object.entries(tot).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0]);
   V=keys.map(k=>S.map(sc=>sc[k]||0));LAB=['Past year','Past 6 months','Past 4 weeks'];F=byG?'ng':'na';
@@ -640,7 +640,7 @@ function showTip(el,x,y){
  if(f=='ng'||f=='na'){
   const N=NOW[range];
   const T=N.t.filter(t=>f=='na'?t.artists.some(a=>a.name==v):t.artists.some(a=>(G[a.name]||[]).includes(v))).slice(0,5);
-  const A=f=='ng'?N.a.filter(a=>(a.genres||[]).includes(v)).slice(0,4).map(a=>a.name):[];
+  const A=f=='ng'?N.a.filter(a=>gOf(a).includes(v)).slice(0,4).map(a=>a.name):[];
   tip.innerHTML=`<b>${esc(v)}</b><span class="s">${f=='ng'?(A.length?'Artists: '+esc(A.join(', ')):'Your top songs in it'):'Your top songs by them'}</span><ol>`+(T.length?T.map(t=>`<li><span>${esc(t.name)} <em>${esc(t.artists[0].name)}</em></span><small>#${N.t.indexOf(t)+1}</small></li>`).join(''):'<li><span>None in your top 50 songs</span></li>')+'</ol>';
   return place(x,y);
  }let m=el.dataset.m===''||el.dataset.m==null?null:+el.dataset.m;
@@ -721,7 +721,7 @@ async function sync(){
  for(const r of ['short_term','medium_term','long_term']){
   const [a,t]=await Promise.all([api('/me/top/artists?limit=50&time_range='+r),api('/me/top/tracks?limit=50&time_range='+r)]);
   N[r]={a:a.items||[],t:t.items||[]};
-  N[r].a.forEach(x=>{G[x.name]=x.genres||[];AID[x.name]=x.id});
+  N[r].a.forEach(x=>{if(x.genres&&x.genres.length)G[x.name]=x.genres;AID[x.name]=x.id});
   N[r].t.forEach(x=>{for(const a of x.artists)AID[a.name]??=a.id});
  }
  NOW=N;await kvSet('now',NOW);
@@ -735,34 +735,50 @@ async function sync(){
  }
  LOG.sort((a,b)=>a.t-b.t);await kvSet('log',LOG.map(({t,ms,tr,ar,sk})=>({t,ms,tr,ar,sk})));
  renderNow();
- await fillGenres(st);
  st.textContent='Connected. Last updated at '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'.';
 }
-async function fillGenres(st){
- const names=[...new Set([...(EXP||[]),...LOG].map(p=>p.ar))].filter(n=>!(n in G));
- const needT=names.filter(n=>!AID[n]&&TID[n]);
- for(let i=0;i<needT.length;i+=50){
-  const ch=needT.slice(i,i+50);
-  const j=await api('/tracks?ids='+ch.map(n=>TID[n]).join(','));
-  (j.tracks||[]).forEach((t,k)=>{const a=t&&t.artists&&(t.artists.find(z=>z.name==ch[k])||t.artists[0]);if(a)AID[ch[k]]=a.id});
-  st.textContent=`Finding your artists… ${Math.min(i+50,needT.length)} of ${needT.length}`;
+const sleep=ms=>new Promise(z=>setTimeout(z,ms));
+const gOf=a=>a.genres&&a.genres.length?a.genres:(G[a.name]||[]);
+const JUNK=/^(seen live|favou?rites?|american|british|english|uk|usa|us|russian|ukrainian|belarusian|german|french|canadian|australian|swedish|korean|japanese|italian|spanish|brazilian|polish|irish|scottish|europe|female vocalists?|male vocalists?|singer-songwriter|vocalist|composer|producer|rapper|singer|band|.*\d.*)$/i;
+async function mbGenres(n){
+ const u='https://musicbrainz.org/ws/2/artist/?fmt=json&limit=3&query='+encodeURIComponent('artist:"'+n.replace(/"/g,'')+'"');
+ for(let k=0;k<3;k++){
+  const r=await fetch(u,{headers:{Accept:'application/json'}});
+  if(r.status==503||r.status==429){await sleep(2500);continue}
+  if(!r.ok)return null;
+  const j=await r.json(),L=j.artists||[];
+  const a=L.find(x=>x.name&&x.name.toLowerCase()==n.toLowerCase()&&(x.score||0)>=80)||L.find(x=>(x.score||0)>=95);
+  if(!a)return [];
+  return (a.tags||[]).filter(t=>t.count>0&&!JUNK.test(t.name)).sort((x,y)=>y.count-x.count).slice(0,3).map(t=>t.name);
  }
- const msBy={};for(const p of (EXP||[]))msBy[p.ar]=(msBy[p.ar]||0)+p.ms;
- const needS=names.filter(n=>!AID[n]&&!TID[n]).sort((a,b)=>(msBy[b]||0)-(msBy[a]||0)).slice(0,300);
- for(let i=0;i<needS.length;i++){const n=needS[i];
-  const j=await api('/search?type=artist&limit=5&q='+encodeURIComponent(n));
-  const hit=((j.artists&&j.artists.items)||[]).find(a=>a&&a.name.toLowerCase()==n.toLowerCase());
-  if(hit){AID[n]=hit.id;if(hit.genres)G[n]=hit.genres}else G[n]=[];
-  if(i%10==9)st.textContent=`Matching your artists on Spotify… ${i+1} of ${needS.length}`;
+ return null;
+}
+let GT={},GRUN=null,GPROG='';
+function refreshG(){
+ if(D.sample)return;
+ D.genres=Object.values(G).some(g=>g&&g.length)?G:{};
+ prep();render();renderNow();renderFriends();
+}
+function genresBg(){
+ if(GRUN)return GRUN;
+ GRUN=fillGenres().then(refreshG).catch(()=>{}).finally(()=>{GRUN=null;GPROG='';renderNow()});
+ return GRUN;
+}
+async function fillGenres(){
+ const w={};
+ if(NOW)['short_term','medium_term','long_term'].forEach(c=>NOW[c].a.forEach((a,i)=>w[a.name]=(w[a.name]||0)+(60-i)*6e5));
+ for(const p of [...(EXP||[]),...LOG])w[p.ar]=(w[p.ar]||0)+p.ms;
+ const need=Object.keys(w).filter(n=>!(G[n]&&G[n].length)&&!GT[n]).sort((a,b)=>w[b]-w[a]).slice(0,80);
+ for(let i=0;i<need.length;i++){
+  const n=need[i];let g;
+  try{g=await mbGenres(n)}catch(e){g=null}
+  if(g===null)break;
+  GT[n]=1;if(g.length)G[n]=g;
+  GPROG=`Finding genres for your artists… ${i+1} of ${need.length}`;
+  if(i%8==7){await kvSet('genres',G);await kvSet('gt',GT);refreshG()}else if(NOW)renderNow();
+  await sleep(1100);
  }
- const ids=names.filter(n=>AID[n]&&!(n in G&&G[n].length));
- for(let i=0;i<ids.length;i+=50){
-  const ch=ids.slice(i,i+50);
-  const j=await api('/artists?ids='+ch.map(n=>AID[n]).join(','));
-  (j.artists||[]).forEach((a,k)=>{if(a)G[ch[k]]=a.genres||[]});
-  st.textContent=`Looking up genres… ${Math.min(i+50,ids.length)} of ${ids.length}`;
- }
- await kvSet('genres',G);await kvSet('aid',AID);
+ await kvSet('genres',G);await kvSet('gt',GT);
 }
 function thinHero(){
  const Y=NOW.long_term,S=NOW.short_term,a=Y.a[0],t=Y.t[0];
@@ -808,7 +824,7 @@ function snap(name){
   const P=D.plays,end=P.length?P[P.length-1].t:Date.now();
   [['s',28],['m',182],['l',365]].forEach(([k,days])=>{const L=P.filter(p=>p.t>end-days*864e5);o.r[k]={a:top(L,p=>p.ar,20).map(x=>[x.k,(G[x.k]||[]).slice(0,3)]),t:top(L,p=>p.tr+'\u0001'+p.ar,15).map(x=>[x.p.tr,x.p.ar])}});
  }else{o.src='spotify';
- [['s','short_term'],['m','medium_term'],['l','long_term']].forEach(([k,r])=>{o.r[k]={a:NOW[r].a.slice(0,20).map(a=>[a.name,(a.genres||[]).slice(0,3)]),t:NOW[r].t.slice(0,15).map(t=>[t.name,t.artists[0].name])}});}
+ [['s','short_term'],['m','medium_term'],['l','long_term']].forEach(([k,r])=>{o.r[k]={a:NOW[r].a.slice(0,20).map(a=>[a.name,gOf(a).slice(0,3)]),t:NOW[r].t.slice(0,15).map(t=>[t.name,t.artists[0].name])}});}
  if(EXP&&!D.sample){const y=new Date().getFullYear();o.h=Math.round(hrs(D.plays.filter(p=>p.y==y).reduce((a,p)=>a+p.ms,0)));o.y=y}
  return o;
 }
@@ -927,16 +943,16 @@ function renderNow(){
  if(!on)return;
  const N=NOW[range];
  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.r==range));
- $('nart').innerHTML=N.a.slice(0,10).map((a,i)=>`<li class="pic" tabindex="0" data-f="na" data-v="${esc(a.name)}"><em>${i+1}</em>${img(a.images,1)}<div><strong>${esc(a.name)}</strong><span>${esc((a.genres||[]).slice(0,2).join(', ')||'No genre listed')}</span></div></li>`).join('')||'<li class="note">Not enough listening yet.</li>';
+ $('nart').innerHTML=N.a.slice(0,10).map((a,i)=>`<li class="pic" tabindex="0" data-f="na" data-v="${esc(a.name)}"><em>${i+1}</em>${img(a.images,1)}<div><strong>${esc(a.name)}</strong><span>${esc(gOf(a).slice(0,2).join(', ')||'No genre listed')}</span></div></li>`).join('')||'<li class="note">Not enough listening yet.</li>';
  $('ntrk').innerHTML=N.t.slice(0,10).map((t,i)=>`<li class="pic"><em>${i+1}</em>${img(t.album&&t.album.images)}<div><strong>${esc(t.name)}</strong><span>${esc(t.artists.map(a=>a.name).join(', '))}</span></div></li>`).join('')||'<li class="note">Not enough listening yet.</li>';
- const sc={};N.a.forEach((a,i)=>(a.genres||[]).forEach(g=>sc[g]=(sc[g]||0)+(50-i)));
+ const sc={};N.a.forEach((a,i)=>gOf(a).forEach(g=>sc[g]=(sc[g]||0)+(50-i)));
  const gl=Object.entries(sc).sort((a,b)=>b[1]-a[1]).slice(0,8);
  GCN={};gl.forEach(([g],i)=>{if(i<6)GCN[g]=LAYER[i]});
- $('ngen').innerHTML=gl.length?gl.map(([g,v],i)=>`<li class="bar" tabindex="0" data-f="ng" data-v="${esc(g)}"><em>${i+1}</em><strong><i class="dot" style="background:${GCN[g]||'var(--soft)'}"></i>${esc(g)}</strong><small></small><span class="t"><i style="width:${(v/gl[0][1]*100).toFixed(1)}%;background:${GCN[g]||'var(--co2)'}"></i></span></li>`).join(''):'<li class="note">Spotify lists no genres for these artists.</li>';
+ $('ngen').innerHTML=gl.length?gl.map(([g,v],i)=>`<li class="bar" tabindex="0" data-f="ng" data-v="${esc(g)}"><em>${i+1}</em><strong><i class="dot" style="background:${GCN[g]||'var(--soft)'}"></i>${esc(g)}</strong><small></small><span class="t"><i style="width:${(v/gl[0][1]*100).toFixed(1)}%;background:${GCN[g]||'var(--co2)'}"></i></span></li>`).join(''):'<li class="note">'+esc(GPROG||'No genres found for these artists yet.')+'</li>';
 }
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;range=b.dataset.r;renderNow()});
 $('conn2').addEventListener('click',()=>{LS.get('yis-tok')?$('conn').click():login()});
-$('conn').addEventListener('click',()=>{if(LS.get('yis-tok'))sync().then(assemble).catch(e=>$('cstatus').textContent=e.message);else login()});
+$('conn').addEventListener('click',()=>{if(LS.get('yis-tok'))sync().then(()=>{assemble();genresBg()}).catch(e=>$('cstatus').textContent=e.message);else login()});
 $('cform').addEventListener('submit',e=>{e.preventDefault();const v=$('cid').value.trim();if(!v){LS.del('yis-cid');LS.del('yis-tok');login();return}if(!/^[0-9a-f]{32}$/i.test(v)){$('cstatus').textContent='That does not look like a Client ID. It is 32 letters and numbers.';return}LS.set('yis-cid',v);login()});
 $('disc').addEventListener('click',async()=>{LS.del('yis-tok');NOW=null;await kvSet('now',null);renderNow();assemble();$('cstatus').textContent='Disconnected. Your saved plays stay in this browser.'});
 $('copyr').addEventListener('click',()=>{navigator.clipboard.writeText(REDIR).then(()=>{$('copyr').textContent='Copied'},()=>{})});
@@ -944,7 +960,7 @@ $('copyr').addEventListener('click',()=>{navigator.clipboard.writeText(REDIR).th
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{
  $('ruri').textContent=REDIR;$('cid').value=LS.get('yis-cid')||'';
- const v=await Promise.all(['exp','log','genres','aid','tid','now','src'].map(kvGet));EXPSRC=SVC[v[6]]?v[6]:'spotify';
+ const v=await Promise.all(['exp','log','genres','aid','tid','now','src','gt'].map(kvGet));GT=v[7]||{};EXPSRC=SVC[v[6]]?v[6]:'spotify';
  EXP=v[0]||null;LOG=v[1]||[];G=v[2]||{};AID=v[3]||{};TID=v[4]||{};NOW=v[5]||null;
  const q=new URLSearchParams(location.search);
  if(q.get('code')){
@@ -953,6 +969,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWo
  }else if(q.get('error')){history.replaceState(null,'',REDIR);$('cstatus').textContent='Spotify sign-in was cancelled.'}
  assemble();renderNow();await readShare();
  if(LS.get('yis-tok')){try{await sync();assemble()}catch(e){$('cstatus').textContent=e.message}}
+ genresBg();
 })();
 }
 </script>
